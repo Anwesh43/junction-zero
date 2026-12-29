@@ -1,0 +1,5 @@
+Characters: Quaternius 'Zombie Apocalypse Kit' (https://quaternius.com/packs/zombieapocalypsekit.html)
+License: CC0 1.0 (public domain). Downloaded 2026-12-29.
+Files: Characters_Shaun_SingleWeapon, Zombie_Basic, Zombie_Arm, Zombie_Chubby (glTF, unmodified)
+Also: Characters_GermanShepherd, Vehicle_Sports/Pickup/Truck, Pistol, SMG, Shotgun, Rifle, TrafficCone_1, TrafficBarrier_1, TrashBag_1/2, Wheels_Stack (same kit, CC0)
+Music: assets/music.mp3 generated with ElevenLabs Music (eleven_music_v2_5) on 2026-12-29 for this game.

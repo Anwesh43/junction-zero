@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>100 Feet Road: Last Stand</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Avenir Next","Segoe UI",Arial,sans-serif;color:#f3e9da;user-select:none}
+  #c{display:block;width:100vw;height:100vh}
+  .hide{display:none!important}
+  #hud{position:fixed;inset:0;pointer-events:none}
+  #cross{position:absolute;left:50%;top:50%;width:0;height:0}
+  #cross i{position:absolute;background:#fff;box-shadow:0 0 2px #000}
+  #cross .h{width:9px;height:2px;top:-1px}
+  #cross .v{width:2px;height:9px;left:-1px}
+  #hit{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;opacity:0;transition:opacity .12s}
+  #hit:before,#hit:after{content:"";position:absolute;left:12px;top:-2px;width:2px;height:30px;background:#fff;transform:rotate(45deg)}
+  #hit:after{transform:rotate(-45deg)}
+  #hit.head:before,#hit.head:after{background:#ff4b3a}
+  .panel{position:absolute;background:rgba(15,10,6,.55);border:1px solid rgba(255,220,170,.18);border-radius:8px;padding:10px 14px;backdrop-filter:blur(2px)}
+  #vitals{left:18px;bottom:18px;width:290px}
+  .bar{height:14px;background:rgba(0,0,0,.6);border-radius:7px;overflow:hidden;margin:4px 0 8px;position:relative}
+  .bar b{display:block;height:100%;border-radius:7px;transition:width .08s}
+  .bar span{position:absolute;right:8px;top:-1px;font-size:11px;font-weight:700;text-shadow:0 1px 2px #000}
+  #hpb{background:linear-gradient(90deg,#b3121b,#ff4b3a)}
+  #stb{background:linear-gradient(90deg,#c98a12,#ffd34a)}
+  .lbl{font-size:11px;letter-spacing:2px;opacity:.8;font-weight:700}
+  #weap{right:18px;bottom:18px;text-align:right;min-width:230px}
+  #wname{font-size:20px;font-weight:800;letter-spacing:2px}
+  #ammo{font-size:34px;font-weight:800;line-height:1.1}
+  #ammo small{font-size:16px;opacity:.7}
+  #slots{margin-top:6px;font-size:12px}
+  #slots span{display:inline-block;margin-left:5px;padding:2px 6px;border-radius:4px;background:rgba(255,255,255,.08);opacity:.35}
+  #slots span.own{opacity:.85}#slots span.cur{background:#ffb02e;color:#1a0f00;opacity:1}
+  #reload{font-size:13px;color:#ffd34a;height:16px}
+  #stats{left:18px;top:18px;font-size:14px;line-height:1.5}
+  #stats b{color:#ffd34a}
+  #lvl{left:50%;top:16px;transform:translateX(-50%);text-align:center;padding:6px 18px}
+  #lvl .big{font-size:22px;font-weight:900;letter-spacing:3px}
+  #lvl .sm{font-size:12px;opacity:.85;letter-spacing:1px}
+  #radar{position:absolute;right:18px;top:18px;border-radius:50%;border:2px solid rgba(255,220,170,.35);background:rgba(10,8,5,.55)}
+  #vig{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(170,0,0,.75) 100%)}
+  #lowhp{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(120,0,0,.55) 100%)}
+  #dirs{position:absolute;left:50%;top:50%}
+  .dir{position:absolute;left:-40px;top:-170px;width:80px;height:26px;transform-origin:40px 170px;background:radial-gradient(ellipse at 50% 100%,rgba(255,40,30,.9),rgba(255,40,30,0) 70%);border-radius:50% 50% 0 0}
+  #toasts{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);text-align:center}
+  .toast{font-size:20px;font-weight:800;letter-spacing:1px;text-shadow:0 2px 6px #000;margin-top:4px;animation:tst 2.2s forwards}
+  @keyframes tst{0%{opacity:0;transform:translateY(12px) scale(.9)}10%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
+  #banner{position:absolute;left:0;right:0;top:28%;text-align:center;text-shadow:0 3px 12px #000;opacity:0;transition:opacity .4s}
+  #banner .t{font-size:58px;font-weight:900;letter-spacing:6px;color:#ffcf6b}
+  #banner .s{font-size:18px;letter-spacing:2px;margin-top:6px}
+  #nums{position:absolute;inset:0;overflow:hidden}
+  .num{position:absolute;font-weight:900;font-size:16px;text-shadow:0 1px 3px #000;transform:translate(-50%,-50%);white-space:nowrap}
+  .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(30,15,5,.55),rgba(0,0,0,.88));z-index:5}
+  .card{max-width:640px;text-align:center;padding:30px}
+  .card h1{font-size:54px;margin:0;letter-spacing:4px;font-weight:900;color:#ffcf6b;text-shadow:0 4px 18px #7a2500}
+  .card h2{margin:4px 0 18px;font-weight:600;letter-spacing:3px;font-size:16px;opacity:.85}
+  .card p{line-height:1.55;opacity:.92}
+  .keys{display:grid;grid-template-columns:auto auto;gap:4px 18px;text-align:left;margin:16px auto;width:max-content;font-size:14px}
+  .keys b{color:#ffcf6b}
+  button{pointer-events:auto;font:inherit;font-size:20px;font-weight:800;letter-spacing:3px;padding:12px 36px;border:0;border-radius:8px;background:#ffb02e;color:#1d0f00;cursor:pointer;margin-top:10px}
+  button:hover,button:focus{background:#ffd06e;outline:none}
+  .legend{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:13px;margin-top:6px}
+  .legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;background:var(--c)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" class="hide">
+  <div id="vig"></div><div id="lowhp"></div>
+  <div id="nums"></div>
+  <div id="dirs"></div>
+  <div id="cross"><i class="h" id="ch1"></i><i class="h" id="ch2"></i><i class="v" id="cv1"></i><i class="v" id="cv2"></i></div>
+  <div id="hit"></div>
+  <div class="panel" id="stats"></div>
+  <div class="panel" id="lvl"><div class="big" id="lvlt">LEVEL 1</div><div class="sm" id="lvls"></div></div>
+  <canvas id="radar" width="170" height="170"></canvas>
+  <div class="panel" id="vitals">
+    <div class="lbl">HEALTH</div><div class="bar"><b id="hpb"></b><span id="hpt"></span></div>
+    <div class="lbl">STAMINA <span style="opacity:.6">(SHIFT sprint · C dash)</span></div><div class="bar"><b id="stb"></b><span id="stt"></span></div>
+  </div>
+  <div class="panel" id="weap"><div id="wname"></div><div id="ammo"></div><div id="reload"></div><div id="slots"></div></div>
+  <div id="toasts"></div>
+  <div id="banner"><div class="t" id="bt"></div><div class="s" id="bs"></div></div>
+</div>
+
+<div class="screen" id="menu">
+  <div class="card">
+    <h1>100 FEET ROAD</h1>
+    <h2>LAST STAND AT THE JUNCTION · INDIRANAGAR</h2>
+    <p>The city went quiet months ago. Now the dead are coming down Old Madras Road, 100 Feet Road and the CMH side. The bus wreck behind you blocks the south road. Hold the junction for as long as you can.</p>
+    <div class="keys">
+      <b>W A S D</b><span>move</span>
+      <b>Mouse</b><span>aim (← → / ↑ ↓ keys work too)</span>
+      <b>Left click / F</b><span>shoot (hold)</span>
+      <b>R</b><span>reload</span>
+      <b>1–5 / wheel / Q</b><span>switch weapon</span>
+      <b>Space</b><span>jump (climb the fallen metro bridge!)</span>
+      <b>Shift / C</b><span>sprint / dash (uses stamina)</span>
+      <b>Esc / P</b><span>pause</span><b>M</b><span>mute</span>
+    </div>
+    <div class="legend">
+      <span style="--c:#ffb02e">Gun crate: new weapon, more attack</span><span style="--c:#9acd32">Ammo</span><span style="--c:#ff5a3c">Power rounds: +15% attack</span>
+      <span style="--c:#ffffff">Medkit</span><span style="--c:#ff3b6b">Heart: more max health</span><span style="--c:#5fd4ff">Filter coffee: more max stamina</span>
+    </div>
+    <button id="startBtn">START</button>
+    <p id="bestTxt" style="opacity:.7;font-size:13px"></p>
+  </div>
+</div>
+<div class="screen hide" id="pause"><div class="card"><h1>PAUSED</h1><button id="resumeBtn">RESUME</button></div></div>
+<div class="screen hide" id="over"><div class="card"><h1>YOU FELL</h1><h2 id="overS"></h2><p id="overP"></p><button id="retryBtn">TRY AGAIN</button><p style="opacity:.6;font-size:13px">or press Enter</p></div></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>100 Feet Road: Last Stand — Code Guide</title>
+<style>
+  :root{--bg:#16120e;--panel:#211b15;--line:#3a3027;--txt:#efe4d3;--dim:#b3a48f;--acc:#ffb02e;--red:#ff5a3c;--grn:#9acd32;--blu:#5fd4ff;--pur:#c58cff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.6 "Avenir Next","Segoe UI",Arial,sans-serif}
+  header{padding:36px 40px 24px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#2a1d12,#16120e)}
+  header h1{margin:0;font-size:32px;letter-spacing:2px;color:var(--acc)}
+  header p{margin:6px 0 0;color:var(--dim);max-width:860px}
+  .wrap{display:grid;grid-template-columns:230px 1fr;gap:0}
+  nav{position:sticky;top:0;height:100vh;overflow:auto;padding:20px 16px;border-right:1px solid var(--line);font-size:14px}
+  nav a{display:block;color:var(--dim);text-decoration:none;padding:3px 8px;border-radius:5px}
+  nav a:hover{background:var(--panel);color:var(--txt)}
+  nav .grp{margin:14px 0 4px;font-size:11px;letter-spacing:2px;color:var(--acc);font-weight:700}
+  main{padding:24px 40px 80px;max-width:1100px}
+  h2{font-size:22px;margin:42px 0 8px;color:var(--acc);border-bottom:1px solid var(--line);padding-bottom:6px}
+  h3{margin:0 0 4px;font-size:18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:14px 0}
+  .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:1px;padding:2px 8px;border-radius:20px;margin-left:8px;vertical-align:middle}
+  .t-core{background:#3b2f1f;color:var(--acc)}.t-world{background:#1f3324;color:var(--grn)}.t-game{background:#3a1f1f;color:var(--red)}.t-ui{background:#1b2d38;color:var(--blu)}.t-asset{background:#2c2140;color:var(--pur)}
+  code,.fn{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13px}
+  code{background:#0e0b08;padding:1px 6px;border-radius:4px;color:#ffd9a0}
+  pre{background:#0e0b08;border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow:auto;font-size:13px;line-height:1.5;color:#e8dcc8}
+  table{border-collapse:collapse;width:100%;margin:8px 0;font-size:14px}
+  td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  th{color:var(--dim);font-weight:600;font-size:12px;letter-spacing:1px}
+  td.fn{color:#ffd9a0;white-space:nowrap}
+  .meta{color:var(--dim);font-size:13px}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+  .flow span{background:#0e0b08;border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-family:Menlo,monospace;font-size:12.5px}
+  .flow b{color:var(--acc)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+  .mini{background:#0e0b08;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13.5px}
+  .mini b{color:var(--acc);font-family:Menlo,monospace;font-size:13px}
+  svg text{font-family:Menlo,monospace;font-size:11px;fill:#efe4d3}
+  .tip{border-left:3px solid var(--acc);padding:6px 12px;background:#221a10;border-radius:0 6px 6px 0;margin:10px 0;color:#e8d6bb}
+</style>
+</head>
+<body>
+<header>
+  <h1>100 FEET ROAD: LAST STAND · Code Guide</h1>
+  <p>A walkthrough of every JavaScript module in the three.js zombie shooter. The game is plain ES modules (no build step) using three.js r188 from a CDN. Start with <b>How it fits together</b>, then read each module in the order the browser loads them.</p>
+</header>
+<div class="wrap">
+<nav>
+  <div class="grp">OVERVIEW</div>
+  <a href="#overview">How it fits together</a>
+  <a href="#loop">The frame loop</a>
+  <a href="#state">Shared state</a>
+  <a href="#run">Running it</a>
+  <div class="grp">FOUNDATION</div>
+  <a href="#main">main.js</a><a href="#config">config.js</a><a href="#utils">utils.js</a><a href="#core">core.js</a>
+  <div class="grp">WORLD</div>
+  <a href="#textures">textures.js</a><a href="#materials">materials.js</a><a href="#collision">collision.js</a><a href="#world">world.js</a><a href="#effects">effects.js</a><a href="#audio">audio.js</a>
+  <div class="grp">CHARACTERS</div>
+  <a href="#assets">assets.js</a><a href="#characters">characters.js</a><a href="#player">player.js</a><a href="#zombies">zombies.js</a>
+  <div class="grp">GAMEPLAY</div>
+  <a href="#weapons">weapons.js</a><a href="#combat">combat.js</a><a href="#pickups">pickups.js</a><a href="#game">game.js</a>
+  <div class="grp">INTERFACE</div>
+  <a href="#input">input.js</a><a href="#camera">camera.js</a><a href="#hud">hud.js</a>
+  <div class="grp">EXTRA</div>
+  <a href="#recipes">Common changes</a>
+</nav>
+<main>
+
+<h2 id="overview">How it fits together</h2>
+<p><code>index.html</code> holds only the page: CSS, the HUD markup (health bars, radar canvas, menus) and one line that loads <code>js/main.js</code>. Everything else is split by responsibility:</p>
+<svg viewBox="0 0 960 330" width="100%" style="background:#0e0b08;border:1px solid #3a3027;border-radius:10px">
+  <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#7a6a55"/></marker></defs>
+  <g stroke="#7a6a55" stroke-width="1.2" fill="none" marker-end="url(#ar)">
+    <path d="M480,48 L150,105"/><path d="M480,48 L380,105"/><path d="M480,48 L600,105"/><path d="M480,48 L820,105"/>
+    <path d="M150,140 L150,190"/><path d="M380,140 L380,190"/><path d="M600,140 L600,190"/><path d="M820,140 L820,190"/>
+    <path d="M150,225 L380,270"/><path d="M380,225 L480,270"/><path d="M600,225 L520,270"/><path d="M820,225 L580,270"/>
+  </g>
+  <rect x="400" y="18" width="160" height="32" rx="6" fill="#3b2f1f" stroke="#ffb02e"/><text x="455" y="39">main.js</text>
+  <g>
+  <rect x="60" y="105" width="180" height="35" rx="6" fill="#1f3324"/><text x="72" y="127">world.js · effects.js</text>
+  <rect x="290" y="105" width="180" height="35" rx="6" fill="#3a1f1f"/><text x="300" y="127">game.js · combat.js</text>
+  <rect x="510" y="105" width="180" height="35" rx="6" fill="#2c2140"/><text x="518" y="127">player.js · zombies.js</text>
+  <rect x="730" y="105" width="180" height="35" rx="6" fill="#1b2d38"/><text x="742" y="127">input · camera · hud</text>
+  <rect x="60" y="190" width="180" height="35" rx="6" fill="#16120e" stroke="#3a3027"/><text x="66" y="212">textures · materials</text>
+  <rect x="290" y="190" width="180" height="35" rx="6" fill="#16120e" stroke="#3a3027"/><text x="300" y="212">weapons · pickups</text>
+  <rect x="510" y="190" width="180" height="35" rx="6" fill="#16120e" stroke="#3a3027"/><text x="516" y="212">assets · characters</text>
+  <rect x="730" y="190" width="180" height="35" rx="6" fill="#16120e" stroke="#3a3027"/><text x="760" y="212">audio.js</text>
+  <rect x="330" y="270" width="300" height="38" rx="6" fill="#3b2f1f"/><text x="342" y="293">core · collision · config · utils</text>
+  </g>
+</svg>
+<p class="meta">Arrows point from a module to what it depends on. The bottom row has no game logic — it is the renderer, collision math and helpers everything else uses.</p>
+
+<h2 id="loop">The frame loop (runs ~60×/second)</h2>
+<div class="flow"><span>timer → <b>dt</b> (capped 0.05 s)</span>→<span>paused? render only</span>→<span>hit-stop slows <b>dt</b></span>→<span><b>updatePlayer</b></span>→<span><b>updateSpawning</b></span>→<span><b>updateZombies</b></span>→<span><b>updatePickups</b></span>→<span><b>updateCamera</b></span>→<span><b>updateEffects</b> + <b>updateHudFx</b></span>→<span><b>updateHud</b> + <b>drawRadar</b></span>→<span>renderer.render</span></div>
+<div class="tip"><code>dt</code> is "seconds since last frame". Every movement is <code>speed × dt</code>, so the game runs at the same pace on 60 Hz and 144 Hz screens.</div>
+
+<h2 id="state">Shared state</h2>
+<p>ES modules can't reassign a variable imported from another module, so anything several files change lives inside an object:</p>
+<table><tr><th>OBJECT</th><th>FILE</th><th>HOLDS</th></tr>
+<tr><td class="fn">G</td><td>game.js</td><td><code>state</code> ('menu' | 'playing' | 'intermission' | 'paused' | 'dead'), level, score, kills, zombies left to spawn, timers, screen-shake <code>trauma</code>, <code>hitstop</code></td></tr>
+<tr><td class="fn">view</td><td>game.js</td><td><code>yaw</code> (left/right look) and <code>pitch</code> (up/down look) in radians</td></tr>
+<tr><td class="fn">P</td><td>player.js</td><td>position, velocity, hp/maxHp, stamina/maxSt, attack multiplier <code>dmgMult</code>, owned weapons & ammo, reload/fire timers</td></tr>
+<tr><td class="fn">pModel</td><td>player.js</td><td>the player's 3D model, its animation <code>rig</code>, the held <code>gun</code> and the <code>hand</code> bone</td></tr>
+<tr><td class="fn">zombies / pickups</td><td>zombies.js / pickups.js</td><td>arrays of live objects, each with its own <code>pos</code>, stats and 3D model</td></tr>
+<tr><td class="fn">keys / input</td><td>input.js</td><td>which keys are held; whether the mouse button is down</td></tr></table>
+
+<h2 id="run">Running it</h2>
+<pre>cd junction-zero
+python3 -m http.server 8765     # modules can't load from file://
+# open http://127.0.0.1:8765</pre>
+<p>For debugging, the console has <code>__game</code> (G, P, view, zombies, pickups, spawnZombie, spawnPickup, startLevel). Try <code>__game.startLevel(5)</code> to jump to a giant.</p>
+
+<!-- ================= FOUNDATION ================= -->
+<h2>Foundation</h2>
+<div class="card" id="main"><h3>main.js <span class="tag t-core">ENTRY</span></h3>
+<p>Imports every module (which builds the world as a side effect), starts loading the character models while the menu is visible, and runs the frame loop described above. When the player dies, the camera slowly rises and looks down at the body instead of following.</p>
+<pre>loadModels(p => startBtn.textContent = `LOADING ${Math.round(p*100)}%`)
+  .then(() => { upgradePlayerModel(); startBtn.disabled = false; });</pre></div>
+
+<div class="card" id="config"><h3>config.js <span class="tag t-core">CONSTANTS</span></h3>
+<table><tr><td class="fn">ROAD = 11</td><td>half-width of each road (m). Beyond it is the raised walkway.</td></tr>
+<tr><td class="fn">WALK = 15</td><td>where the walkway ends and buildings begin.</td></tr>
+<tr><td class="fn">LIM = 70</td><td>how far down each road you can go; zombies spawn just inside it.</td></tr>
+<tr><td class="fn">SOUTH = 22</td><td>the bus barricade line — the closed fourth road.</td></tr></table></div>
+
+<div class="card" id="utils"><h3>utils.js <span class="tag t-core">HELPERS</span></h3>
+<div class="grid">
+<div class="mini"><b>rand(a,b)</b> random float · <b>pick(arr)</b> random item</div>
+<div class="mini"><b>clamp, lerp</b> keep in range / blend two values</div>
+<div class="mini"><b>srand, sr</b> seeded random — same building details every load</div>
+<div class="mini"><b>$(id)</b> getElementById · <b>V(x,y,z)</b> new Vector3</div></div></div>
+
+<div class="card" id="core"><h3>core.js <span class="tag t-core">RENDERER</span></h3>
+<p>Creates the <code>WebGLRenderer</code> (pixel ratio capped at 1.25, ACES tone mapping, shadow maps), the <code>scene</code> with brown <b>fog</b> (fades from 18 m to 105 m — this is why zombies emerge out of haze), and the <code>camera</code>. Builds a <b>sky dome</b>: a big inside-out sphere whose vertex colours go from dusty orange at the horizon to smoky grey overhead, plus a hazy sun disc. Lights: a warm <b>hemisphere light</b> (sky + ground bounce) and a low orange <b>sun</b> (<code>sunL</code>) that casts shadows. Handles window resize.</p></div>
+
+<!-- ================= WORLD ================= -->
+<h2>World</h2>
+<div class="card" id="textures"><h3>textures.js <span class="tag t-world">ART IN CODE</span></h3>
+<p>No image files: every surface is drawn on an off-screen 2D canvas and turned into a texture with <code>ctex(w,h,draw)</code>.</p>
+<table>
+<tr><td class="fn">speckle / stains / cracks</td><td>reusable "dirt brushes": random dots, soft dark blobs, jagged lines</td></tr>
+<tr><td class="fn">texConcrete</td><td>the road: grey slabs with seams every 4 m, tyre streaks, cracks — like the junction's concrete in the photos</td></tr>
+<tr><td class="fn">texPaver</td><td>interlocking walkway bricks</td></tr>
+<tr><td class="fn">facadeTex(base,trim)</td><td>4×4 window grid; each window randomly broken, boarded or cracked; soot streaks</td></tr>
+<tr><td class="fn">shutterTex</td><td>rolled-down shop shutters with graffiti ("RUN", "DEAD ZONE", "ಓಡಿ")</td></tr>
+<tr><td class="fn">texBillboard, texShopSign, texGreenSign</td><td>the corner billboard, blue phone-shop band and green direction sign from the screenshots</td></tr>
+<tr><td class="fn">texRoadText, texZebra, texBlood, texSmoke, texScreen</td><td>"100 Feet Rd" road paint, faded crossings, blood splats, smoke puff, cracked emergency screen</td></tr>
+<tr><td class="fn">boxUV(geo,w,h,d,unit)</td><td>rescales a box's UVs so windows stay the same real size on big and small buildings</td></tr></table></div>
+
+<div class="card" id="materials"><h3>materials.js <span class="tag t-world">SURFACES</span></h3>
+<p><code>M(color)</code> makes a matte <code>MeshStandardMaterial</code>. <code>mat</code> is a library of shared materials (auto green/yellow, bus blue, burnt metal, bark, leaves, signal red…). <code>fmats</code> are building facade materials in white, grey, beige, orange, blue, pink and glass. Sharing materials keeps memory and GPU state changes low.</p></div>
+
+<div class="card" id="collision"><h3>collision.js <span class="tag t-world">PHYSICS-LITE</span></h3>
+<p>Every solid thing is a <b>rotated rectangle on the ground with a height</b> (<code>{x,z,hx,hz,rot,h}</code>). People are circles.</p>
+<table>
+<tr><td class="fn">addCol(...)</td><td>register a solid box</td></tr>
+<tr><td class="fn">pushOut(pos, r)</td><td>if a circle overlaps any box, move it out along the shortest direction — this is why you slide along walls instead of sticking</td></tr>
+<tr><td class="fn">rayOBB / rayStatic</td><td>shoot a ray and return the distance to the first box or the ground. Used by bullets and by the camera (to avoid seeing through walls)</td></tr>
+<tr><td class="fn">surfaceY(x,z) / RAMP</td><td>height you stand on, including the <b>collapsed bridge ramp</b>. Edges more than 0.6 m higher block like walls; walking off the top makes you fall</td></tr>
+<tr><td class="fn">groundY(x,z)</td><td>0 on the road, 0.18 on the raised walkway</td></tr></table>
+<div class="tip">The trick that keeps everyone on the streets: each of the four city blocks behind the walkways is one giant invisible collider.</div></div>
+
+<div class="card" id="world"><h3>world.js <span class="tag t-world">THE JUNCTION</span></h3>
+<p>Runs once on import and builds the whole level. Helper <code>mesh(geo, mat, x,y,z)</code> creates a shadow-casting mesh.</p>
+<table>
+<tr><td class="fn">building(x0,x1,z0,z1,h,fac)</td><td>shuttered ground-floor shops + upper floors + ledge + rooftop water tank</td></tr>
+<tr><td class="fn">NW corner</td><td>billboard tower ("INDIRANAGAR'S LAST LANDMARK", graffiti "THEY COME")</td></tr>
+<tr><td class="fn">NE corner</td><td>blue "MOBILES" store, dark glass tower with a cracked emergency screen</td></tr>
+<tr><td class="fn">Metro viaduct</td><td>pillars + deck along the east road; one span has collapsed onto the road (with rebar and rubble) and you can <b>walk up it</b></td></tr>
+<tr><td class="fn">makeAuto / makeCar / makeBus / makeTempo</td><td>abandoned vehicles. <code>wreck=1</code> flips them, <code>wreck=2</code> burns them</td></tr>
+<tr><td class="fn">South barricade</td><td>crashed bus, cars and sandbags — the closed fourth road behind the start position</td></tr>
+<tr><td class="fn">makeTree</td><td>rain trees: trunk, branches, flattened leafy blobs; some dead</td></tr>
+<tr><td class="fn">signal / pole / sagLine / bunting</td><td>traffic signals, green sign, sagging wires and the festival flag strings from the photos</td></tr>
+<tr><td class="fn">rubble, litter</td><td><code>InstancedMesh</code>: 420 rocks and 260 papers drawn in two draw calls</td></tr>
+<tr><td class="fn">upgradeVehicles / scatterProps</td><td>after models load: box cars become the kit's sports car, pickup and truck (burnt ones darkened); cones, barriers, trash bags and tyre stacks are scattered</td></tr>
+<tr><td class="fn">makeFire</td><td>burning barrels and wrecks: flickering additive cones + a point light, registered in <code>fires</code></td></tr></table></div>
+
+<div class="card" id="effects"><h3>effects.js <span class="tag t-world">VFX</span></h3>
+<p>All effects use <b>pools</b> — objects are created once and recycled, so shooting never allocates new meshes.</p>
+<table>
+<tr><td class="fn">emit(x,y,z,n,color,…)</td><td>900-slot particle system (one <code>THREE.Points</code>) for sparks, blood, dust and pickup bursts; simple gravity and ground bounce</td></tr>
+<tr><td class="fn">ash</td><td>1400 falling ash flakes that wrap around the camera so they're always nearby</td></tr>
+<tr><td class="fn">puff / updateSmoke</td><td>70 recycled smoke sprites rising from fires</td></tr>
+<tr><td class="fn">tracer(a,b)</td><td>stretches a thin glowing box from muzzle to impact for 0.05 s</td></tr>
+<tr><td class="fn">bloodDecal</td><td>40 recycled blood splats on the ground</td></tr>
+<tr><td class="fn">flash / flashLight</td><td>muzzle flash sprite + a light that briefly lights up the street</td></tr>
+<tr><td class="fn">updateEffects(dt)</td><td>per-frame: fade tracers, flicker fires, spawn smoke, move particles and ash</td></tr></table></div>
+
+<div class="card" id="audio"><h3>audio.js <span class="tag t-world">SOUND</span></h3>
+<p>No sound files — everything is synthesized with the Web Audio API. <code>noise()</code> plays filtered white noise, <code>tone()</code> plays a pitch sweep, <code>env()</code> shapes volume.</p>
+<div class="grid">
+<div class="mini"><b>sfx.shot(weapon)</b> noise burst + low thump, different per gun</div>
+<div class="mini"><b>sfx.groan(pan,vol)</b> wobbling sawtooth, panned left/right toward the zombie</div>
+<div class="mini"><b>sfx.hit / hurt / pickup / power</b> feedback sounds</div>
+<div class="mini"><b>initAudio</b> starts on first click (browser rule) + ambient wind loop</div></div></div>
+
+<!-- ================= CHARACTERS ================= -->
+<h2>Characters</h2>
+<div class="card" id="assets"><h3>assets.js <span class="tag t-asset">3D MODELS</span></h3>
+<p>Loads the Quaternius glTF characters (CC0) and makes animated copies.</p>
+<table>
+<tr><td class="fn">FILES</td><td>which model file is used for player, walker, runner and brute (the giant reuses brute, scaled up). <b>Change these to swap in Mixamo/Meshy models.</b></td></tr>
+<tr><td class="fn">loadModels(onProgress)</td><td>loads all files in parallel, measures each model's height</td></tr>
+<tr><td class="fn">makeRig(key, height)</td><td>clones the model with <code>SkeletonUtils.clone</code> (so every zombie has its own skeleton), scales it to the wanted height, gives it its own materials (for tint and hit flash), and an <code>AnimationMixer</code></td></tr>
+<tr><td class="fn">makeProp(key,{length|height,axis,flip}) / tintProp</td><td>static copies of vehicles, guns and street props, resized, centred and lined up with an axis; tintProp darkens burnt wrecks and the LMG</td></tr>
+<tr><td class="fn">rig.play(name, fade, once)</td><td>cross-fades to an animation clip such as <code>'Walk'</code>, <code>'Run'</code>, <code>'Punch'</code>, <code>'Death'</code></td></tr></table></div>
+
+<div class="card" id="characters"><h3>characters.js <span class="tag t-asset">FALLBACK BODIES</span></h3>
+<p><code>buildBody()</code> makes the old box person (legs and arms pivot at hip/shoulder). Used only if a model file fails to load.</p></div>
+
+<div class="card" id="player"><h3>player.js <span class="tag t-asset">YOU</span></h3>
+<table>
+<tr><td class="fn">P</td><td>player stats (see Shared state)</td></tr>
+<tr><td class="fn">upgradePlayerModel</td><td>replaces the box body with the survivor model, hides its built-in SMG and remembers the hand bone</td></tr>
+<tr><td class="fn">equipModel</td><td>creates the current gun model; with the rig it lives in the scene and follows the hand</td></tr>
+<tr><td class="fn">moveVec</td><td>turns WASD into a direction relative to where the camera faces</td></tr>
+<tr><td class="fn">tryJump</td><td>Space: jump (gravity 24 m/s², take-off speed 8.5 m/s)</td></tr>
+<tr><td class="fn">tryDash</td><td>C: a fast burst with 0.3 s of invulnerability, costs 22 stamina</td></tr>
+<tr><td class="fn">updatePlayer(dt)</td><td>arrow-key look, sprint drains stamina, stamina regenerates after a pause, smooth acceleration, collision, health slowly regenerates up to 35% when not hit, reload timer, holds fire → <code>fire()</code>, then animates (Idle_Gun / Walk_Gun / Run_Gun) and aims the gun along the camera</td></tr></table></div>
+
+<div class="card" id="zombies"><h3>zombies.js <span class="tag t-asset">THE DEAD</span></h3>
+<table>
+<tr><td class="fn">ZT</td><td>base stats per type — walker (60 hp), runner (fast, 42 hp, from level 2), brute (240 hp, from level 3), <b>zombie dog</b> (German Shepherd, very fast, 34 hp, from level 2), tank giant (1600 hp, every 5th level)</td></tr>
+<tr><td class="fn">lvlMods(level)</td><td><b>how they get buffer each level</b>: +32% hp, +18% damage, up to +55% speed and +40% size; every 2 levels a "tier" darkens/reddens skin</td></tr>
+<tr><td class="fn">spawnZombie(type,x,z)</td><td>creates a model rig, applies tint and stats, starts Walk/Run, adds to <code>zombies</code></td></tr>
+<tr><td class="fn">updateZombies(dt)</td><td>for each zombie: head toward player · sidestep if stuck on a car · push apart from neighbours · move faster when far away (so they arrive sooner) · collide · attack on cooldown when in reach · groan occasionally · turn smoothly · animate. Dead ones play Death, then sink into the road and are removed</td></tr>
+<tr><td class="fn">animateRig</td><td>picks Punch / Idle_Attack / Run / Walk, matches playback speed to movement speed, applies white hit-flash</td></tr></table></div>
+
+<!-- ================= GAMEPLAY ================= -->
+<h2>Gameplay</h2>
+<div class="card" id="weapons"><h3>weapons.js <span class="tag t-game">ARSENAL</span></h3>
+<table><tr><th>GUN</th><th>DMG</th><th>FIRE INTERVAL</th><th>MAG</th><th>NOTES</th></tr>
+<tr><td>Pistol</td><td>26</td><td>0.2 s</td><td>12</td><td>infinite reserve ammo</td></tr>
+<tr><td>SMG</td><td>17</td><td>0.075 s</td><td>32</td><td>crate on level 1</td></tr>
+<tr><td>Shotgun</td><td>15 × 9 pellets</td><td>0.75 s</td><td>6</td><td>crate on level 2</td></tr>
+<tr><td>Assault rifle</td><td>36</td><td>0.105 s</td><td>30</td><td>crate on level 3</td></tr>
+<tr><td>LMG "Beast"</td><td>34</td><td>0.065 s</td><td>100</td><td>crate on level 5</td></tr></table>
+<p><code>makeGun(type)</code> uses the kit's Pistol/SMG/Shotgun/Rifle models (the LMG is a bigger, olive-tinted rifle), falling back to a simple box model, with a <code>muzzle</code> point where tracers start.</p></div>
+
+<div class="card" id="combat"><h3>combat.js <span class="tag t-game">SHOOTING &amp; DAMAGE</span></h3>
+<table>
+<tr><td class="fn">fire()</td><td>aims a ray from the camera through the crosshair (starting at the player so nothing behind you is hit). One ray per pellet with random spread. Finds the nearest hit: wall, ground or zombie. Adds tracer, sparks/blood, muzzle flash, recoil and screen shake</td></tr>
+<tr><td class="fn">rayZombie</td><td>treats each zombie as an upright cylinder; the top 20% of its height counts as a <b>headshot (×2 damage)</b></td></tr>
+<tr><td class="fn">startReload / finishReload</td><td>R or empty mag; moves ammo from reserve to magazine</td></tr>
+<tr><td class="fn">switchWeapon</td><td>1–5, Q, mouse wheel</td></tr>
+<tr><td class="fn">damageZombie</td><td>subtracts hp × your attack multiplier, flash, stagger, knockback, floating damage number, hit marker</td></tr>
+<tr><td class="fn">killZombie</td><td>score (× level, ×1.5 for headshot), blood, brief slow-motion on big kills, random item drop (giants always drop loot)</td></tr>
+<tr><td class="fn">collect(pickup)</td><td><b>walk-over rewards</b>: gun crate → new weapon + 5% attack · ammo → all guns · power rounds → +15% attack · medkit → +45 hp · heart → +20 max hp · filter coffee → +20 max stamina</td></tr>
+<tr><td class="fn">hurtPlayer</td><td>damage unless dashing, red screen edge, arrow showing where the hit came from, game over at 0</td></tr></table></div>
+
+<div class="card" id="pickups"><h3>pickups.js <span class="tag t-game">ITEMS</span></h3>
+<p><code>PK</code> defines each item's colour. <code>pickupModel</code> builds it (crate + gun, ammo box, glowing bullets, medkit, heart, steel filter-coffee tumbler). <code>spawnPickup</code> adds a light beam and ring so it's visible from afar. <code>freeSpot</code>/<code>walkable</code> find clear ground. <code>updatePickups</code> spins/bobs them, blinks dropped items before they expire (25 s) and calls <code>collect</code> when you're within 1.5 m.</p></div>
+
+<div class="card" id="game"><h3>game.js <span class="tag t-game">LEVELS</span></h3>
+<table>
+<tr><td class="fn">SPAWNS</td><td>north, east and west road ends</td></tr>
+<tr><td class="fn">resetGame</td><td>clears zombies and items, resets the player, starts level 1</td></tr>
+<tr><td class="fn">startLevel(n)</td><td>zombie count = 7 + 5×(n−1); banner shows the new buffs; drops that level's weapon crate</td></tr>
+<tr><td class="fn">updateSpawning</td><td>spawns from a road you're <i>not</i> standing near, faster at higher levels, caps how many are alive at once; sends the giant 8 s into every 5th level</td></tr>
+<tr><td class="fn">levelCleared</td><td>7 s break, drops ammo, medkit, power rounds and a heart or coffee, bonus score</td></tr>
+<tr><td class="fn">gameOver</td><td>saves best score/level in <code>localStorage</code>, shows "YOU FELL"</td></tr></table></div>
+
+<!-- ================= INTERFACE ================= -->
+<h2>Interface</h2>
+<div class="card" id="input"><h3>input.js <span class="tag t-ui">CONTROLS</span></h3>
+<p>Tracks held keys in <code>keys</code>, the mouse button in <code>input.mouseDown</code>, and turns mouse movement into <code>view.yaw/pitch</code> while the pointer is locked. Leaving pointer lock (Esc) pauses. <code>start</code>, <code>restart</code>, <code>pauseGame</code>, <code>resume</code> switch screens. Releases all keys when the window loses focus so you don't keep running.</p></div>
+
+<div class="card" id="camera"><h3>camera.js <span class="tag t-ui">VIEW</span></h3>
+<p><code>updateCamera</code>: over-the-shoulder camera 4.6 m behind and 0.75 m to the right of the player's head. A ray toward the camera pulls it closer when a wall is behind you. Screen shake uses <code>trauma²</code> (small hits wobble a little, big hits a lot). Field of view widens while sprinting. The sun's shadow area follows the player. <code>menuCam</code> slowly orbits the junction behind the title screen.</p></div>
+
+<div class="card" id="hud"><h3>hud.js <span class="tag t-ui">HUD</span></h3>
+<table>
+<tr><td class="fn">updateHud</td><td>health/stamina bars every frame; text (ammo, score, level, zombies left, weapon slots) only when something changed</td></tr>
+<tr><td class="fn">drawRadar</td><td>top-right minimap that rotates with you: roads, spawn points, red zombies (orange brutes, magenta giant), coloured items</td></tr>
+<tr><td class="fn">toast / banner</td><td>pickup messages and the big LEVEL banner</td></tr>
+<tr><td class="fn">dmgNum, hitMarker, hurtDir</td><td>floating damage numbers projected from 3D to screen, hit "X" (red for headshots), red arrows toward attackers</td></tr>
+<tr><td class="fn">updateHudFx</td><td>moves/fades the above, low-health pulse, crosshair widens with spread and movement</td></tr></table></div>
+
+<h2 id="recipes">Common changes</h2>
+<table><tr><th>I WANT TO…</th><th>EDIT</th></tr>
+<tr><td>Make zombies tougher/faster per level</td><td><code>lvlMods()</code> in zombies.js</td></tr>
+<tr><td>More zombies per level</td><td><code>G.toSpawn=7+(n-1)*5</code> in <code>startLevel</code>, game.js</td></tr>
+<tr><td>Change gun damage / fire rate</td><td><code>WEAPONS</code> in weapons.js</td></tr>
+<tr><td>Change what pickups give</td><td><code>collect()</code> in combat.js; drop chances in <code>killZombie()</code></td></tr>
+<tr><td>Use realistic (Mixamo/Meshy) characters</td><td>put .glb files in <code>assets/</code>, update <code>FILES</code> in assets.js; rename clips in <code>animateRig</code> / <code>updateRig</code> if they differ</td></tr>
+<tr><td>Thicker or thinner haze</td><td><code>scene.fog=new THREE.Fog(FOGC,18,105)</code> in core.js</td></tr>
+<tr><td>Add a building or wreck</td><td>call <code>building(...)</code>, <code>makeCar(...)</code> etc. in world.js (they add colliders automatically)</td></tr>
+<tr><td>Player speed / sprint / dash</td><td><code>updatePlayer</code> and <code>tryDash</code> in player.js</td></tr></table>
+</main>
+</div>
+</body>
+</html>
