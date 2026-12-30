@@ -29,6 +29,8 @@ export const game = {
   spawnTimer: 0,
   intermissionTimer: 0,
   levelStartTime: 0,
+  /** Type of zombie that is new in this level and has not entered yet, or null. */
+  newcomer: null,
   /** True when this level's giant has arrived, or when the level has none. */
   giantHandled: false,
 

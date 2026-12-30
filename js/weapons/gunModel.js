@@ -24,7 +24,12 @@ function attachMuzzle(gun, y, z) {
 function createKitGun(weaponId, length) {
   // The kit has no LMG, so it is a longer, olive-tinted rifle.
   const isLmg = weaponId === 'lmg';
-  const model = createStaticProp(isLmg ? 'rifle' : weaponId, { length: length * 1.15, axis: 'z' });
+  const isRifleModel = isLmg || weaponId === 'rifle';
+  const model = createStaticProp(isRifleModel ? 'rifle' : weaponId, {
+    length: length * 1.15,
+    axis: 'z',
+    flip: isRifleModel, // its muzzle is at the other end than in the kit models
+  });
   if (!model) return null;
   if (isLmg) tintProp(model, LMG_TINT);
 

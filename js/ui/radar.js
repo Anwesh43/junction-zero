@@ -14,6 +14,8 @@ const SCALE = RADIUS / RANGE; // pixels per metre
 const ZOMBIE_DOTS = {
   giant: { color: '#ff00ff', radius: 5 },
   brute: { color: '#ff7a00', radius: 3.5 },
+  constable: { color: '#ffd34a', radius: 3 },
+  vendor: { color: '#9acd32', radius: 3 },
 };
 const DEFAULT_ZOMBIE_DOT = { color: '#ff2a2a', radius: 2.5 };
 

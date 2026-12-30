@@ -7,7 +7,7 @@ import { game, GamePhase } from '../state/gameState.js';
 import { player } from '../state/playerState.js';
 import { showBanner, showToast } from '../ui/notifications.js';
 import { WEAPON_SLOTS, WEAPONS } from '../weapons/weaponCatalog.js';
-import { getLevelModifiers } from '../zombies/zombieTypes.js';
+import { getLevelModifiers, NEWCOMER_AT_LEVEL, ZOMBIE_TYPES } from '../zombies/zombieTypes.js';
 
 const FIRST_LEVEL_ZOMBIES = 7;
 const EXTRA_ZOMBIES_PER_LEVEL = 5;
@@ -28,10 +28,12 @@ function announceLevel(level, hasGiant) {
   const modifiers = getLevelModifiers(level);
   const gain = (modifier) => `+${Math.round((modifier - 1) * 100)}%`;
   const strength = `${gain(modifiers.health)} health, ${gain(modifiers.damage)} damage`;
+  const newcomer = ZOMBIE_TYPES[NEWCOMER_AT_LEVEL[level]];
+  const news = [newcomer && `New: ${newcomer.name}.`, hasGiant && 'A GIANT is coming.'].filter(Boolean).join(' ');
   showBanner(
     `LEVEL ${level}`,
-    hasGiant
-      ? `A GIANT is coming. Zombies are stronger: ${strength}`
+    news
+      ? `${news} Zombies are stronger: ${strength}`
       : `The dead grow stronger: ${strength}, ${gain(modifiers.speed)} speed`,
   );
 }
@@ -55,6 +57,7 @@ export function startLevel(level) {
   game.phase = GamePhase.PLAYING;
   game.zombiesToSpawn = FIRST_LEVEL_ZOMBIES + (level - 1) * EXTRA_ZOMBIES_PER_LEVEL;
   game.spawnTimer = FIRST_SPAWN_DELAY;
+  game.newcomer = NEWCOMER_AT_LEVEL[level] ?? null;
   game.giantHandled = !hasGiant;
   game.levelStartTime = game.time;
 

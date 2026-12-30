@@ -13,20 +13,25 @@ const SAFE_SPAWN_DISTANCE = 20; // zombies do not appear closer to the player th
 const ROAD_SPREAD = 8.5;
 const MOST_ZOMBIES_AT_ONCE = 36;
 
-/** Chance that grows with the level, from `firstLevel` on, up to `max`. */
-function chanceAtLevel(level, { firstLevel, base, perLevel, max }) {
-  return level >= firstLevel ? Math.min(max, base + perLevel * level) : 0;
-}
+/**
+ * How likely each type is: the chance grows with the level, from `firstLevel` on, up to `max`.
+ * The rest are walkers, so all the `max` values together must stay below 1.
+ */
+const SPAWN_CHANCES = [
+  { type: 'brute', firstLevel: 2, base: 0.03, perLevel: 0.025, max: 0.18 },
+  { type: 'dog', firstLevel: 2, base: 0.04, perLevel: 0.03, max: 0.15 },
+  { type: 'runner', firstLevel: 3, base: 0.05, perLevel: 0.05, max: 0.27 },
+  { type: 'constable', firstLevel: 4, base: 0, perLevel: 0.03, max: 0.17 },
+  { type: 'vendor', firstLevel: 5, base: -0.03, perLevel: 0.03, max: 0.14 },
+];
 
-/** The rest are walkers. */
 function pickZombieType(level) {
-  const roll = Math.random();
-  const brute = chanceAtLevel(level, { firstLevel: 3, base: 0.03, perLevel: 0.025, max: 0.22 });
-  const runner = chanceAtLevel(level, { firstLevel: 2, base: 0.08, perLevel: 0.05, max: 0.35 });
-  const dog = chanceAtLevel(level, { firstLevel: 2, base: 0.04, perLevel: 0.03, max: 0.22 });
-  if (roll < brute) return 'brute';
-  if (roll < brute + runner) return 'runner';
-  if (roll < brute + runner + dog) return 'dog';
+  let roll = Math.random();
+  for (const { type, firstLevel, base, perLevel, max } of SPAWN_CHANCES) {
+    if (level < firstLevel) continue;
+    roll -= Math.min(max, base + perLevel * level);
+    if (roll < 0) return type;
+  }
   return 'walker';
 }
 
@@ -48,7 +53,8 @@ function sendNextZombie() {
   const offset = randomBetween(-ROAD_SPREAD, ROAD_SPREAD);
   const x = point.spreadAxis === 'x' ? offset : point.x;
   const z = point.spreadAxis === 'z' ? offset : point.z;
-  spawnZombie(pickZombieType(level), x, z);
+  spawnZombie(game.newcomer ?? pickZombieType(level), x, z); // a level opens with its new zombie
+  game.newcomer = null;
   game.zombiesToSpawn--;
 }
 

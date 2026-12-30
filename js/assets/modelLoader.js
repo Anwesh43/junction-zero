@@ -1,31 +1,35 @@
 // Loads every glTF model once, while the menu is showing.
-// Models: Quaternius "Zombie Apocalypse Kit", CC0. See assets/CREDITS.txt.
+// Models: made with Meshy (.glb), and Quaternius "Zombie Apocalypse Kit", CC0 (.gltf). See assets/CREDITS.txt.
 //   GLTFLoader https://threejs.org/docs/pages/GLTFLoader.html
 //   Box3       https://threejs.org/docs/pages/Box3.html
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-/** Model key used in the code -> file name in assets/ (without the extension). */
+/** Model key used in the code -> file name in assets/. */
 const MODEL_FILES = {
   // Animated characters (copied with createAnimatedRig)
-  player: 'Characters_Shaun_SingleWeapon',
-  walker: 'Zombie_Basic',
-  runner: 'Zombie_Arm',
-  brute: 'Zombie_Chubby', // also used, scaled up, for the giant
-  dog: 'Characters_GermanShepherd',
+  player: 'Hero.glb',
+  techie: 'Zombie_Techie.glb',
+  conductor: 'Zombie_Conductor.glb',
+  runner: 'Zombie_Runner.glb',
+  constable: 'Zombie_Constable.glb',
+  vendor: 'Zombie_Vendor.glb',
+  dog: 'Characters_GermanShepherd.gltf',
   // Static props (copied with createStaticProp)
-  sportsCar: 'Vehicle_Sports',
-  pickupTruck: 'Vehicle_Pickup',
-  truck: 'Vehicle_Truck',
-  pistol: 'Pistol',
-  smg: 'SMG',
-  shotgun: 'Shotgun',
-  rifle: 'Rifle',
-  trafficCone: 'TrafficCone_1',
-  trafficBarrier: 'TrafficBarrier_1',
-  trashBagSmall: 'TrashBag_1',
-  trashBagLarge: 'TrashBag_2',
-  tyreStack: 'Wheels_Stack',
+  autoRickshaw: 'Vehicle_AutoRickshaw.glb',
+  kettle: 'Kettle.glb',
+  sportsCar: 'Vehicle_Sports.gltf',
+  pickupTruck: 'Vehicle_Pickup.gltf',
+  truck: 'Vehicle_Truck.gltf',
+  pistol: 'Pistol.gltf',
+  smg: 'SMG.gltf',
+  shotgun: 'Shotgun.gltf',
+  rifle: 'Hero_Rifle.glb',
+  trafficCone: 'TrafficCone_1.gltf',
+  trafficBarrier: 'TrafficBarrier_1.gltf',
+  trashBagSmall: 'TrashBag_1.gltf',
+  trashBagLarge: 'TrashBag_2.gltf',
+  tyreStack: 'Wheels_Stack.gltf',
 };
 
 const FALLBACK_HEIGHT = 1.8;
@@ -45,7 +49,7 @@ export async function loadModels(onProgress) {
   await Promise.all(
     keys.map(async (key) => {
       try {
-        const gltf = await loader.loadAsync(`assets/${MODEL_FILES[key]}.gltf`);
+        const gltf = await loader.loadAsync(`assets/${MODEL_FILES[key]}`);
         gltf.scene.updateMatrixWorld(true);
         const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
         loadedModels[key] = { scene: gltf.scene, animations: gltf.animations, height: size.y || FALLBACK_HEIGHT };

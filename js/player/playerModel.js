@@ -1,5 +1,5 @@
 // The player's 3D model and the gun in their hands. A box figure is shown until the animated
-// survivor model has loaded, and stays if that model fails to load.
+// hero model has loaded, and stays if that model fails to load.
 //   Euler ('YXZ' order)          https://threejs.org/docs/pages/Euler.html
 //   Object3D.getWorldPosition    https://threejs.org/docs/pages/Object3D.html
 import * as THREE from 'three';
@@ -18,7 +18,7 @@ const LEFT_ARM_PITCH = -1.35;
 const HALF_TURN = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
 
 const figure = createPlayerFigure();
-let rig = null; // set once the survivor model has loaded
+let rig = null; // set once the hero model has loaded
 let handBone = null;
 let gun = null;
 
@@ -52,19 +52,13 @@ export function equipGunModel() {
   }
 }
 
-/** Replaces the box figure by the animated survivor. Call once the models have loaded. */
+/** Replaces the box figure by the animated hero. Call once the models have loaded. */
 export function upgradePlayerModel() {
   rig = createAnimatedRig('player', PLAYER_HEIGHT);
   if (!rig) return;
   figure.body.visible = false;
   figure.root.add(rig.root);
-  rig.model.traverse((object) => {
-    // The model comes with an SMG. Hide it, but remember the hand bone it hangs from.
-    if (object.name === 'SMG') {
-      object.visible = false;
-      handBone = object.parent;
-    }
-  });
+  handBone = rig.model.getObjectByName('mixamorigRightHand');
   rig.play('Idle_Gun', 0);
   equipGunModel();
 }

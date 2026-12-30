@@ -1,5 +1,5 @@
 // Abandoned vehicles. Each is first built from boxes; once the glTF models have loaded,
-// upgradeVehicles() swaps the cars and the truck for the real models.
+// upgradeVehicles() swaps all of them except the buses for the real models.
 // A vehicle's nose points along its own +x axis.
 import * as THREE from 'three';
 import { createStaticProp, measureHeight, tintProp } from '../assets/staticProp.js';
@@ -41,7 +41,9 @@ export function addAutoRickshaw(x, z, rotation, condition = Condition.INTACT) {
     parent.rotation.z = (Math.PI / 2) * 0.98;
     parent.position.y = 0.72;
   }
-  addCollider(x, z, isOverturned ? 1.4 : 1.45, isOverturned ? 1.0 : 0.8, rotation, 2.1);
+  // On its side it is as tall as it was wide, and the other way round.
+  addCollider(x, z, 1.45, isOverturned ? 1.15 : 0.8, rotation, isOverturned ? 1.6 : 2.3);
+  upgradableVehicles.push({ group: parent, modelKey: 'autoRickshaw', length: 2.9, flip: true, condition });
 }
 
 export function addCar(x, z, rotation, paint, condition = Condition.INTACT) {
@@ -118,15 +120,27 @@ export function buildAbandonedVehicles() {
   addAutoRickshaw(76, 6, 0.4, BURNT);
 }
 
+/** Tips a rickshaw onto its side, centred on its spot with the lowest point on the road. */
+function layOnSide(group, model) {
+  group.rotation.z = 0; // the box version is tipped the other way
+  group.position.y = 0;
+  const { y: height, z: width } = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+  model.rotation.x = Math.PI / 2; // up becomes +z
+  model.position.set(0, width / 2, -height / 2);
+}
+
 /** Replaces box vehicles by the loaded models. Vehicles whose model is missing stay as they are. */
 export function upgradeVehicles() {
-  for (const { group, modelKey, length, condition } of upgradableVehicles) {
-    const model = createStaticProp(modelKey, { length, axis: 'x' });
+  for (const { group, modelKey, length, flip, condition } of upgradableVehicles) {
+    const model = createStaticProp(modelKey, { length, axis: 'x', flip });
     if (!model) continue;
     group.clear();
     if (condition === Condition.BURNT) tintProp(model, BURNT_TINT);
+    if (condition === Condition.OVERTURNED) {
+      // Measure before adding the model, while it is not yet turned with its group.
+      if (modelKey === 'autoRickshaw') layOnSide(group, model);
+      else group.position.y = measureHeight(model); // its origin is at the wheels, which now point up
+    }
     group.add(model);
-    // The model's origin is at its wheels, so an upside-down car must be lifted by its height.
-    if (condition === Condition.OVERTURNED) group.position.y = measureHeight(model);
   }
 }

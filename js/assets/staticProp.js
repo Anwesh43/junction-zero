@@ -10,9 +10,10 @@ import { loadedModels } from './modelLoader.js';
  * @param {number} [options.length] wanted size of the longest horizontal side, in metres
  * @param {number} [options.height] wanted height; used when no length is given
  * @param {'x'|'z'} [options.axis] axis that the longest horizontal side should follow
+ * @param {boolean} [options.flip] turn it half round, for a model whose front is at the wrong end
  * @returns {THREE.Group|null} null when the model did not load
  */
-export function createStaticProp(modelKey, { length, height, axis = 'x' } = {}) {
+export function createStaticProp(modelKey, { length, height, axis = 'x', flip = false } = {}) {
   const source = loadedModels[modelKey];
   if (!source) return null;
 
@@ -29,6 +30,8 @@ export function createStaticProp(modelKey, { length, height, axis = 'x' } = {}) 
   let size = measure().getSize(new THREE.Vector3());
   const longAxis = size.x >= size.z ? 'x' : 'z';
   if (longAxis !== axis) model.rotation.y = Math.PI / 2;
+
+  if (flip) model.rotation.y += Math.PI;
 
   // 2. Resize it.
   size = measure().getSize(new THREE.Vector3());

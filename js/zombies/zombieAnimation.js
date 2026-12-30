@@ -1,10 +1,13 @@
 // Animates zombies: walking, attacking, flashing when hit and falling over.
 //   AnimationAction.timeScale https://threejs.org/docs/pages/AnimationAction.html
 import { clamp } from '../core/math.js';
+import { hangPropUpright } from './handProps.js';
+import { STANDARD_ZOMBIE_HEIGHT, ZOMBIE_TYPES } from './zombieTypes.js';
 
 const TURN_SPEED = 8;
 const RUN_CLIP_ABOVE_SPEED = 3.2;
 const RED_GLOW_FROM_TIER = 3;
+const DEATH_CLIP_SECONDS = 1.7; // longer death clips are sped up, so the body lies still before it sinks
 
 // The body lies on the road for a while, then sinks into it and is removed.
 const SINK_AFTER_SECONDS = 2.2;
@@ -12,7 +15,7 @@ const RIG_DEATH = { sinkSpeed: 0.6, removeAfterSeconds: 3.6 };
 const FIGURE_DEATH = { sinkSpeed: 0.8, removeAfterSeconds: 3.4, fallSeconds: 0.45 };
 
 /** Seconds that the attack movement lasts. */
-export const getAttackDuration = (zombie) => (zombie.rig ? 0.7 : FIGURE_ATTACK_SECONDS);
+export const getAttackDuration = (zombie) => (zombie.rig ? ZOMBIE_TYPES[zombie.type].attackSeconds : FIGURE_ATTACK_SECONDS);
 const FIGURE_ATTACK_SECONDS = 0.35;
 
 /** Turns smoothly towards the walking direction and plays the matching animation. */
@@ -28,6 +31,15 @@ export function animateLivingZombie(zombie, { speed, direction }, dt) {
   else animateFigure(zombie, speed, dt);
 }
 
+/** Playback speed at which a clip lasts the given time; never slower than normal. */
+const fitClip = (action, seconds) => Math.max(1, action.getClip().duration / seconds);
+
+/** Matches the steps to the walking speed. Larger zombies take longer steps. */
+function setStrideSpeed(zombie, clipSpeed, speed, slowest, fastest) {
+  const size = zombie.height / (ZOMBIE_TYPES[zombie.type].height ?? STANDARD_ZOMBIE_HEIGHT);
+  zombie.rig.currentAction.timeScale = clamp(speed / (clipSpeed * size), slowest, fastest);
+}
+
 /** Plays a clip, or 'Idle' when the model does not have it (the dog has other clips). */
 function playFirstAvailable(rig, clipNames, fadeSeconds) {
   rig.play(clipNames.find((name) => rig.actions[name]) ?? 'Idle', fadeSeconds);
@@ -35,20 +47,22 @@ function playFirstAvailable(rig, clipNames, fadeSeconds) {
 
 function animateRig(zombie, speed, dt) {
   const { rig } = zombie;
+  const { walkClipSpeed, runClipSpeed } = ZOMBIE_TYPES[zombie.type];
   if (zombie.attackAnimationTimer > 0) {
     zombie.attackAnimationTimer -= dt;
     playFirstAvailable(rig, ['Punch', 'Attack'], 0.1);
-    rig.currentAction.timeScale = 1.4;
+    rig.currentAction.timeScale = fitClip(rig.currentAction, getAttackDuration(zombie));
   } else if (speed < 0.1) {
     playFirstAvailable(rig, ['Idle_Attack'], 0.25);
   } else if (speed > RUN_CLIP_ABOVE_SPEED) {
     rig.play('Run', 0.25);
-    rig.currentAction.timeScale = clamp(speed / 4.5, 0.7, 1.8);
+    setStrideSpeed(zombie, runClipSpeed, speed, 0.7, 1.8);
   } else {
     rig.play('Walk', 0.25);
-    rig.currentAction.timeScale = clamp(speed / 1.6, 0.7, 2.2);
+    setStrideSpeed(zombie, walkClipSpeed, speed, 0.7, 2.3);
   }
   rig.mixer.update(dt);
+  hangPropUpright(rig);
 
   // `emissive` is light that a material gives off by itself.
   const isFlashing = zombie.hitFlashTimer > 0;
@@ -94,7 +108,10 @@ function animateFigure(zombie, speed, dt) {
 /** Plays the death animation. Returns true when the body can be removed. */
 export function animateDeadZombie(zombie, dt) {
   const { rig, root } = zombie;
-  if (rig && zombie.timeSinceDeath === 0) rig.play('Death', 0.1, true);
+  if (rig && zombie.timeSinceDeath === 0) {
+    rig.play('Death', 0.1, true);
+    rig.currentAction.timeScale = fitClip(rig.currentAction, DEATH_CLIP_SECONDS);
+  }
   zombie.timeSinceDeath += dt;
 
   if (rig) {

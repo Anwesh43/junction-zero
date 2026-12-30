@@ -9,6 +9,7 @@ import { createBoxFigure, zombieFaceGeometry } from '../graphics/boxFigure.js';
 import { matteMaterial } from '../graphics/materials.js';
 import { zombies } from '../state/entities.js';
 import { game } from '../state/gameState.js';
+import { attachHandProp } from './handProps.js';
 import { getLevelModifiers, STANDARD_ZOMBIE_HEIGHT, ZOMBIE_TYPES } from './zombieTypes.js';
 
 const SKIN_COLORS = [0x7d8f6a, 0x8a8f78, 0x6f7d5c, 0x9a9a7e, 0x6a6e5a];
@@ -22,13 +23,13 @@ const HIGHEST_TIER_TINT = new THREE.Color(0.75, 0.45, 0.4); // darker and redder
 
 /** The animated model, or null when it did not load. */
 function createRigBody(type, scale, tier) {
-  const modelKey = type === 'giant' ? 'brute' : type;
   const height = (ZOMBIE_TYPES[type].height ?? STANDARD_ZOMBIE_HEIGHT) * scale;
-  const rig = createAnimatedRig(modelKey, height);
+  const rig = createAnimatedRig(ZOMBIE_TYPES[type].model, height);
   if (!rig) return null;
 
   const tint = new THREE.Color(1, 1, 1).lerp(HIGHEST_TIER_TINT, tier / HIGHEST_TIER);
   for (const material of rig.materials) material.color.multiply(tint);
+  attachHandProp(rig, type);
   rig.play(type === 'runner' ? 'Run' : 'Walk', 0);
   rig.mixer.update(randomBetween(0, 1.5)); // start at a random point, so a group is not in step
   return { rig, figure: null, root: rig.root, height, flashMaterials: rig.materials };
@@ -79,7 +80,7 @@ function shapeFigure({ torso, leftArm, rightArm }, type, tier) {
 
 /**
  * Creates a zombie with the strength of the current level.
- * @param {'walker'|'runner'|'brute'|'dog'|'giant'} type
+ * @param {'walker'|'runner'|'brute'|'constable'|'vendor'|'dog'|'giant'} type
  */
 export function spawnZombie(type, x, z) {
   const stats = ZOMBIE_TYPES[type];
