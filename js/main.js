@@ -1,45 +1,112 @@
-// Entry point: builds everything (by importing it) and runs the frame loop.
+// Entry point: builds the level, loads the models and runs the frame loop.
+// See architecture.md for how the modules fit together.
+//   Timer                           https://threejs.org/docs/pages/Timer.html
+//   WebGLRenderer.setAnimationLoop  https://threejs.org/docs/pages/WebGLRenderer.html
 import * as THREE from 'three';
-import { renderer, scene, camera } from './core.js';
-import { upgradeVehicles, scatterProps } from './world.js';  // builds the junction on import
-import { updateEffects } from './effects.js';
-import { G, view, startLevel, updateSpawning } from './game.js';
-import { P, pModel, equipModel, updatePlayer, upgradePlayerModel } from './player.js';
-import { loadModels } from './assets.js';
-import { zombies, spawnZombie, updateZombies } from './zombies.js';
-import { pickups, spawnPickup, updatePickups } from './pickups.js';
-import { updateCamera, menuCam } from './camera.js';
-import { updateHud, updateHudFx, drawRadar } from './hud.js';
-import './input.js';                       // wires keyboard/mouse/buttons
-import { lerp, $ } from './utils.js';
+import { loadModels } from './assets/modelLoader.js';
+import { updateDeathCamera, updateFollowCamera, updateMenuCamera } from './camera/cameraController.js';
+import { byId } from './core/dom.js';
+import { camera, renderer, scene } from './core/renderer.js';
+import { updateEffects } from './effects/updateEffects.js';
+import { startLevel, updateIntermission } from './game/levels.js';
+import { updateSpawning } from './game/zombieSpawner.js';
+import { connectControls } from './input/controls.js';
+import { spawnPickup } from './pickups/pickupFactory.js';
+import { updatePickups } from './pickups/updatePickups.js';
+import { equipGunModel, upgradePlayerModel } from './player/playerModel.js';
+import { updatePlayer } from './player/updatePlayer.js';
+import { pickups, zombies } from './state/entities.js';
+import { game, GamePhase, isActivePhase, view } from './state/gameState.js';
+import { player } from './state/playerState.js';
+import { updateCombatFeedback } from './ui/combatFeedback.js';
+import { updateBanner } from './ui/notifications.js';
+import { drawRadar } from './ui/radar.js';
+import { updateStatusPanels } from './ui/statusPanels.js';
+import { addLoadedModelsToWorld, buildWorld } from './world/buildWorld.js';
+import { updateZombies } from './zombies/updateZombies.js';
+import { spawnZombie } from './zombies/zombieFactory.js';
 
-const timer = new THREE.Timer(); timer.connect(document);
-pModel.root.position.copy(P.pos); equipModel();
-// load character models while the menu shows; Start waits for them
-const startBtn = $('startBtn'); startBtn.disabled = true;
-loadModels(p => startBtn.textContent = `LOADING ${Math.round(p * 100)}%`).then(() => {
-  upgradeVehicles(); scatterProps(); upgradePlayerModel(); startBtn.disabled = false; startBtn.textContent = 'START';
-});
-$('bestTxt').textContent = G.best ? `Best: ${G.best} points · reached level ${G.bestLvl}` : '';
+const MAX_FRAME_SECONDS = 0.05; // after a stall, continue slowly instead of making one huge step
+const HIT_STOP_TIME_SCALE = 0.08;
 
-renderer.setAnimationLoop(() => {
+const timer = new THREE.Timer();
+timer.connect(document); // ignores the time during which the tab was hidden
+
+/** Loads the models while the menu is showing. The start button waits for them. */
+async function prepareStartButton() {
+  const startButton = byId('startBtn');
+  startButton.disabled = true;
+  await loadModels((progress) => {
+    startButton.textContent = `LOADING ${Math.round(progress * 100)}%`;
+  });
+  addLoadedModelsToWorld();
+  upgradePlayerModel();
+  startButton.disabled = false;
+  startButton.textContent = 'START';
+}
+
+function showBestResult() {
+  byId('bestTxt').textContent = game.bestScore
+    ? `Best: ${game.bestScore} points · reached level ${game.bestLevel}`
+    : '';
+}
+
+/** Seconds of game time that this frame covers. */
+function getFrameSeconds() {
   timer.update();
-  let dt = Math.min(Math.max(timer.getDelta(), 0), .05);
-  if (G.state === 'paused') { renderer.render(scene, camera); return; }
-  if (G.hitstop > 0) { G.hitstop -= dt; dt *= .08; }
-  G.time += dt;
-  if (G.state === 'menu') { menuCam(G.time); updateEffects(dt); updateHudFx(dt); renderer.render(scene, camera); return; }
-  if (G.state === 'playing' || G.state === 'intermission') {
-    updatePlayer(dt);
-    if (G.state === 'intermission') { G.interT -= dt; if (G.interT <= 0) startLevel(G.level + 1); }
-  }
-  updateSpawning(dt); updateZombies(dt); updatePickups(dt);
-  if (G.state !== 'dead') updateCamera(dt);
-  else { camera.position.y = lerp(camera.position.y, P.pos.y + 9, dt * .6); camera.lookAt(P.pos.x, 0, P.pos.z); }
-  updateEffects(dt); updateHudFx(dt);
-  if (G.state !== 'dead') { updateHud(); drawRadar(); }
-  renderer.render(scene, camera);
-});
+  const frameSeconds = Math.min(Math.max(timer.getDelta(), 0), MAX_FRAME_SECONDS);
+  if (game.phase === GamePhase.PAUSED || game.hitStopTimer <= 0) return frameSeconds;
+  game.hitStopTimer -= frameSeconds;
+  return frameSeconds * HIT_STOP_TIME_SCALE;
+}
 
-// debug/test hooks
-Object.assign(window, { renderer, scene, __game: { G, P, view, zombies, pickups, spawnZombie, spawnPickup, startLevel } });
+function updateGameplay(dt) {
+  if (isActivePhase()) {
+    updatePlayer(dt);
+    updateIntermission(dt);
+  }
+  updateSpawning(dt);
+  updateZombies(dt);
+  updatePickups(dt);
+}
+
+function updateCamera(dt) {
+  if (game.phase === GamePhase.MENU) updateMenuCamera();
+  else if (game.phase === GamePhase.DEAD) updateDeathCamera(dt);
+  else updateFollowCamera(dt);
+}
+
+function updateInterface(dt) {
+  updateCombatFeedback(dt);
+  updateBanner(dt);
+  if (game.phase === GamePhase.MENU || game.phase === GamePhase.DEAD) return;
+  updateStatusPanels();
+  drawRadar();
+}
+
+/** Runs once per screen refresh. */
+function runFrame() {
+  const dt = getFrameSeconds();
+  if (game.phase !== GamePhase.PAUSED) {
+    game.time += dt;
+    if (game.phase !== GamePhase.MENU) updateGameplay(dt);
+    updateCamera(dt);
+    updateEffects(dt);
+    updateInterface(dt);
+  }
+  renderer.render(scene, camera);
+}
+
+buildWorld();
+equipGunModel();
+connectControls();
+showBestResult();
+prepareStartButton();
+renderer.setAnimationLoop(runFrame);
+
+// For experiments in the browser console, for example __game.startLevel(5).
+Object.assign(window, {
+  renderer,
+  scene,
+  __game: { game, player, view, zombies, pickups, spawnZombie, spawnPickup, startLevel },
+});
