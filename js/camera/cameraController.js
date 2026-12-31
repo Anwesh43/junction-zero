@@ -9,7 +9,7 @@ import { camera, DEFAULT_FOV } from '../core/renderer.js';
 import { centreSkyOnCamera } from '../core/sky.js';
 import { rayToWorld } from '../physics/raycast.js';
 import { game, view } from '../state/gameState.js';
-import { isSprintKeyHeld } from '../state/inputState.js';
+import { wantsToSprint } from '../state/inputState.js';
 import { player } from '../state/playerState.js';
 
 const FOLLOW_DISTANCE = 4.6;
@@ -62,7 +62,7 @@ function applyShake(dt) {
 
 /** Widens the view while sprinting, for a sense of speed. */
 function updateFieldOfView(dt) {
-  const isSprinting = isSprintKeyHeld() && player.velocity.length() > SPRINT_FOV_SPEED;
+  const isSprinting = wantsToSprint() && player.velocity.length() > SPRINT_FOV_SPEED;
   camera.fov = lerp(camera.fov, isSprinting ? SPRINT_FOV : DEFAULT_FOV, smoothingFactor(6, dt));
   camera.updateProjectionMatrix(); // needed after every change of fov or aspect
 }

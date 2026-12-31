@@ -7,6 +7,7 @@ import { loadModels } from './assets/modelLoader.js';
 import { loadSoundSamples } from './audio/soundSamples.js';
 import { loadVoiceLines } from './audio/voiceLines.js';
 import { updateDeathCamera, updateFollowCamera, updateMenuCamera } from './camera/cameraController.js';
+import { adaptQuality } from './core/adaptiveQuality.js';
 import { byId } from './core/dom.js';
 import { camera, renderer, scene } from './core/renderer.js';
 import { updateCutscene } from './cutscenes/cutscenePlayer.js';
@@ -14,12 +15,15 @@ import { updateEffects } from './effects/updateEffects.js';
 import { startLevel, updateIntermission } from './game/levels.js';
 import { updateSpawning } from './game/zombieSpawner.js';
 import { connectControls } from './input/controls.js';
+import { canPause } from './input/screens.js';
+import { connectTouchControls } from './input/touchControls.js';
 import { spawnPickup } from './pickups/pickupFactory.js';
 import { updatePickups } from './pickups/updatePickups.js';
 import { equipGunModel, upgradePlayerModel } from './player/playerModel.js';
 import { updatePlayer } from './player/updatePlayer.js';
 import { pickups, zombies } from './state/entities.js';
 import { game, GamePhase, isActivePhase, view } from './state/gameState.js';
+import { inputMode } from './state/inputState.js';
 import { player } from './state/playerState.js';
 import { updateCombatFeedback } from './ui/combatFeedback.js';
 import { updateBanner } from './ui/notifications.js';
@@ -91,8 +95,9 @@ function updateInterface(dt) {
 }
 
 /** Runs once per screen refresh. */
-function runFrame() {
+function runFrame(now) {
   const dt = getFrameSeconds();
+  if (inputMode.isTouch && canPause()) adaptQuality(now);
   if (game.phase !== GamePhase.PAUSED) {
     game.time += dt;
     if (game.phase === GamePhase.CUTSCENE) {
@@ -110,6 +115,7 @@ function runFrame() {
 buildWorld();
 equipGunModel();
 connectControls();
+connectTouchControls();
 showBestResult();
 prepareStartButton();
 renderer.setAnimationLoop(runFrame);

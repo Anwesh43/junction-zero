@@ -13,7 +13,7 @@ import { emitParticles } from '../effects/particles.js';
 import { pushOutOfColliders } from '../physics/colliders.js';
 import { groundHeight } from '../physics/ground.js';
 import { view } from '../state/gameState.js';
-import { heldKeys, isSprintKeyHeld, keyAxis } from '../state/inputState.js';
+import { getMoveInput, wantsToSprint } from '../state/inputState.js';
 import { player } from '../state/playerState.js';
 
 const WALK_SPEED = 5.6;
@@ -29,13 +29,12 @@ const DASH = { speed: 19, seconds: 0.2, cooldown: 0.45, invulnerableSeconds: 0.3
 
 const forwardDirection = () => vec3(-Math.sin(view.yaw), 0, -Math.cos(view.yaw));
 
-/** Direction of the held WASD keys, relative to where the camera faces. Zero when standing still. */
+/** Where to go, relative to where the camera faces. Length 0 (standing still) to 1 (full speed). */
 function getMoveDirection() {
-  const forward = keyAxis('KeyW', 'KeyS');
-  const right = keyAxis('KeyD', 'KeyA');
+  const { forward, right } = getMoveInput();
   const sin = Math.sin(view.yaw);
   const cos = Math.cos(view.yaw);
-  return vec3(-sin * forward + cos * right, 0, -cos * forward - sin * right).normalize();
+  return vec3(-sin * forward + cos * right, 0, -cos * forward - sin * right).clampLength(0, 1);
 }
 
 /** A short burst of speed during which the player cannot be hurt. */
@@ -43,7 +42,7 @@ export function tryDash() {
   if (player.dashCooldown > 0 || player.stamina < DASH.staminaCost) return;
   const moveDirection = getMoveDirection();
   const isMoving = moveDirection.lengthSq() > 0;
-  player.dashDirection.copy(isMoving ? moveDirection : forwardDirection());
+  player.dashDirection.copy(isMoving ? moveDirection.normalize() : forwardDirection());
   player.dashTimer = DASH.seconds;
   player.dashCooldown = DASH.cooldown;
   player.invulnerableTimer = DASH.invulnerableSeconds;
@@ -124,7 +123,7 @@ function moveVertically(dt, ground) {
 export function updatePlayerMovement(dt) {
   const moveDirection = getMoveDirection();
   const isMoving = moveDirection.lengthSq() > 0;
-  const isSprinting = Boolean(isSprintKeyHeld() && heldKeys.KeyW && isMoving && player.stamina > 1);
+  const isSprinting = wantsToSprint() && isMoving && player.stamina > 1;
 
   updateStamina(dt, isSprinting);
   updateVelocity(dt, moveDirection, isSprinting);

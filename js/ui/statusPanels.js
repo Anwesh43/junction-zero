@@ -2,6 +2,7 @@
 import { byId } from '../core/dom.js';
 import { countLivingZombies } from '../state/entities.js';
 import { game, GamePhase } from '../state/gameState.js';
+import { inputMode } from '../state/inputState.js';
 import { currentAmmo, player } from '../state/playerState.js';
 import { WEAPON_SLOTS, WEAPONS } from '../weapons/weaponCatalog.js';
 
@@ -19,7 +20,9 @@ function updateBars() {
 function getAmmoHint(weapon, { ammoInMagazine, reserveAmmo }) {
   if (player.reloadTimer > 0) return 'RELOADING…';
   if (ammoInMagazine === 0 && reserveAmmo === 0) return 'NO AMMO: switch weapon';
-  if (ammoInMagazine <= Math.ceil(weapon.magazineSize * LOW_AMMO_RATIO)) return 'Low ammo: press R';
+  if (ammoInMagazine <= Math.ceil(weapon.magazineSize * LOW_AMMO_RATIO)) {
+    return inputMode.isTouch ? 'Low ammo: reload' : 'Low ammo: press R';
+  }
   return '';
 }
 
@@ -41,8 +44,8 @@ function renderScorePanel(weapon) {
   const damagePerShot = Math.round(weapon.damage * weapon.pelletsPerShot * player.damageMultiplier);
   byId('stats').innerHTML =
     `SCORE <b>${game.score}</b><br>KILLS <b>${game.kills}</b><br>` +
-    `ATTACK <b>×${player.damageMultiplier.toFixed(2)}</b> · ` +
-    `<span style="opacity:.8">${damagePerShot} dmg/shot</span>`;
+    `ATTACK <b>×${player.damageMultiplier.toFixed(2)}</b>` +
+    `<span class="key-only" style="opacity:.8"> · ${damagePerShot} dmg/shot</span>`;
 }
 
 function renderLevelPanel(livingCount) {

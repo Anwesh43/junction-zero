@@ -2,12 +2,12 @@
 // Pointer lock hides the mouse and gives endless movement:
 //   https://developer.mozilla.org/docs/Web/API/Pointer_Lock_API
 import { initAudio, setSoundsPaused } from '../audio/audioEngine.js';
-import { playMusic, setMusicDucked } from '../audio/music.js';
+import { pauseMusic, playMusic, setMusicDucked } from '../audio/music.js';
 import { byId, hideElement, showElement } from '../core/dom.js';
 import { canvas } from '../core/renderer.js';
 import { startNewGame } from '../game/newGame.js';
-import { game, GamePhase } from '../state/gameState.js';
-import { mouse } from '../state/inputState.js';
+import { game, GamePhase, isActivePhase } from '../state/gameState.js';
+import { inputMode, mouse } from '../state/inputState.js';
 
 let phaseBeforePause = GamePhase.PLAYING;
 
@@ -22,19 +22,37 @@ export function lockPointer() {
   }
 }
 
+/** On a phone: full screen and sideways, where the browser allows it (iPhones do not). */
+export async function fillPhoneScreen() {
+  try {
+    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    await screen.orientation.lock('landscape');
+  } catch {
+    // Not supported: the page asks the player to turn the phone.
+  }
+}
+
+function takeOverScreen() {
+  if (inputMode.isTouch) fillPhoneScreen();
+  else lockPointer();
+}
+
+/** True while the player plays or watches a scene. */
+export const canPause = () => isActivePhase() || game.phase === GamePhase.CUTSCENE;
+
 export function startFromMenu() {
   initAudio();
   playMusic();
   hideElement('menu');
   showElement('hud');
   startNewGame();
-  lockPointer();
+  takeOverScreen();
 }
 
 export function restart() {
   hideElement('over');
   startNewGame();
-  lockPointer();
+  takeOverScreen();
 }
 
 export function pause() {
@@ -52,5 +70,17 @@ export function resume() {
   setSoundsPaused(false);
   game.phase = phaseBeforePause;
   setMusicDucked(game.phase === GamePhase.CUTSCENE);
-  lockPointer();
+  takeOverScreen();
+}
+
+/** A call, another app or another tab: pause, and be silent until the player is back. */
+export function handlePageVisibility() {
+  if (game.phase === GamePhase.MENU) return; // nothing has started yet
+  if (document.hidden) {
+    if (canPause()) pause();
+    pauseMusic();
+  } else {
+    playMusic();
+    if (game.phase !== GamePhase.PAUSED) setSoundsPaused(false);
+  }
 }

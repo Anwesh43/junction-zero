@@ -32,6 +32,10 @@ sunLight.shadow.bias = -0.0006;
 sunLight.shadow.normalBias = 0.03;
 scene.add(sunLight, sunLight.target);
 
+export function setSunShadows(isOn) {
+  sunLight.castShadow = isOn;
+}
+
 /** Moves the sun, and so the area covered by its shadow map, to centre on a ground point. */
 export function centreSunOn(x, z) {
   sunLight.position.set(x + SUN_OFFSET.x, SUN_OFFSET.y, z + SUN_OFFSET.z);

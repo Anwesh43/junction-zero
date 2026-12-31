@@ -5,16 +5,24 @@ import { byId, isElementHidden } from '../core/dom.js';
 import { canvas } from '../core/renderer.js';
 import { tryDash, tryJump } from '../player/playerMovement.js';
 import { game, GamePhase, isActivePhase, view } from '../state/gameState.js';
-import { heldKeys, mouse, releaseAllInput } from '../state/inputState.js';
+import { heldKeys, inputMode, mouse, releaseAllInput } from '../state/inputState.js';
 import { showToast } from '../ui/notifications.js';
 import { WEAPON_SLOTS } from '../weapons/weaponCatalog.js';
 import { cycleWeapon, startReload, switchWeapon } from '../weapons/weaponHandling.js';
-import { isPointerLocked, lockPointer, pause, restart, resume, startFromMenu } from './screens.js';
+import {
+  canPause,
+  fillPhoneScreen,
+  handlePageVisibility,
+  isPointerLocked,
+  lockPointer,
+  pause,
+  restart,
+  resume,
+  startFromMenu,
+} from './screens.js';
 
 const MOUSE_SENSITIVITY = 0.0022; // radians per pixel
 const LEFT_BUTTON = 0;
-
-const canPause = () => isActivePhase() || game.phase === GamePhase.CUTSCENE;
 
 /** Keys that would otherwise scroll the page. */
 const SCROLLING_KEYS = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
@@ -82,7 +90,7 @@ function connectKeyboard() {
 function connectMouse() {
   canvas.addEventListener('mousedown', (event) => {
     if (event.button !== LEFT_BUTTON || !canPause()) return;
-    if (!isPointerLocked()) lockPointer();
+    if (!isPointerLocked() && !inputMode.isTouch) lockPointer();
     if (game.phase === GamePhase.CUTSCENE) {
       skipCutscene();
       return;
@@ -116,10 +124,23 @@ function pauseWhenPointerIsReleased() {
   });
 }
 
+/** The game needs a wide screen. index.html asks the player to turn an upright phone. */
+function pauseWhenTurnedUpright() {
+  matchMedia('(orientation: portrait)').addEventListener('change', ({ matches }) => {
+    if (matches && inputMode.isTouch && canPause()) pause();
+  });
+}
+
 export function connectControls() {
   connectKeyboard();
   connectMouse();
   pauseWhenPointerIsReleased();
+  pauseWhenTurnedUpright();
+  document.addEventListener('visibilitychange', handlePageVisibility);
+  byId('turnBtn').onclick = fillPhoneScreen;
+  byId('soundBtn').onclick = () => {
+    byId('soundBtn').textContent = toggleMute() ? 'SOUND: OFF' : 'SOUND: ON';
+  };
   byId('startBtn').onclick = startFromMenu;
   byId('resumeBtn').onclick = resume;
   byId('retryBtn').onclick = restart;

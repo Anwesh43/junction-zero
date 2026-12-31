@@ -138,7 +138,7 @@ A module cannot reassign a variable that it imported. Values that several files 
 | `view` | `state/gameState.js` | where the player looks: `yaw` (left/right) and `pitch` (up/down), in radians |
 | `player` | `state/playerState.js` | position, velocity, health, stamina, damage multiplier, owned weapons, timers |
 | `zombies`, `pickups` | `state/entities.js` | arrays of everything alive or lying in the street |
-| `heldKeys`, `mouse` | `state/inputState.js` | which keys are down, and whether the fire button is held |
+| `heldKeys`, `mouse`, `stick`, `inputMode` | `state/inputState.js` | which keys are down, whether the fire button is held, the touch stick, and whether the game is played by touch |
 
 Timers count down in seconds: `player.reloadTimer = 1.5` means "reloading for another 1.5 seconds", and zero or less means "finished".
 
@@ -267,7 +267,8 @@ Effects never add new meshes during play. They reuse a fixed number, through `co
 | File | Purpose |
 |---|---|
 | `camera/cameraController.js` | follow camera, menu camera, death camera |
-| `input/controls.js` | keyboard, mouse and buttons |
+| `input/controls.js` | keyboard, mouse and menu buttons |
+| `input/touchControls.js` | stick, looking and buttons on phones and tablets |
 | `input/screens.js` | start, pause, resume, restart |
 | `ui/statusPanels.js` | health, stamina, ammo, score, level |
 | `ui/combatFeedback.js` | damage numbers, hit marker, damage arrows, red screen edge, crosshair |
@@ -275,6 +276,8 @@ Effects never add new meshes during play. They reuse a fixed number, through `co
 | `ui/notifications.js` | toasts and the level banner |
 
 The HUD is ordinary HTML and CSS in `index.html`, on top of the 3D canvas.
+
+**Touch:** `body` has the class `touch` while the game is played by touch. In `index.html`, `touch-only` and `key-only` mark what belongs to one way of playing. Player code never asks which one it is: it reads `getMoveInput()`, `wantsToSprint()` and `mouse.isFiring`. On touch devices `core/adaptiveQuality.js` lowers the resolution and then removes shadows when frames take too long.
 
 ## Following one shot through the code
 
@@ -380,6 +383,7 @@ New to three.js? Read [Fundamentals](https://threejs.org/manual/#en/fundamentals
 | use another character model | `MODEL_FILES` in `assets/modelLoader.js`; if its clips have other names, also the `play()` calls in `playerModel.js`, `zombieFactory.js` and `zombieAnimation.js` |
 | make the haze thicker | `HAZE_START` and `HAZE_END` in `core/renderer.js` |
 | add a key | `keyActions` in `input/controls.js` |
+| add a touch button | a `tap` element in `#touch` (`index.html`) and `connectButton()` in `input/touchControls.js` |
 
 **To add a weapon,** give it an entry in `WEAPONS` and `WEAPON_SLOTS` (`weapons/weaponCatalog.js`), a length in `GUN_LENGTHS` and a model, length and grip in `GUN_MODELS` (`weapons/gunModel.js`), a file in `MODEL_FILES` (`assets/modelLoader.js`), a volume in `GUNSHOT_VOLUMES` (`audio/soundEffects.js`), sound files in `assets/sfx/` with their number in `TAKES` (`audio/soundSamples.js`), and a level in `WEAPON_UNLOCKS` (`game/levels.js`).
 

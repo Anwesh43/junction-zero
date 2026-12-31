@@ -2,10 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>100 Feet Road: Last Stand</title>
 <style>
-  html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Avenir Next","Segoe UI",Arial,sans-serif;color:#f3e9da;user-select:none}
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Avenir Next","Segoe UI",Arial,sans-serif;color:#f3e9da;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none}
   #c{display:block;width:100vw;height:100vh}
   .hide{display:none!important}
   #hud{position:fixed;inset:0;pointer-events:none}
@@ -74,6 +76,57 @@
   button:hover,button:focus{background:#ffd06e;outline:none}
   .legend{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:13px;margin-top:6px}
   .legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;background:var(--c)}
+  body:not(.touch) .touch-only,.touch .key-only{display:none!important}
+
+  /* Touch screens: the thumbs need the lower corners, so the panels move to the top and the middle. */
+  body{--left:max(14px,env(safe-area-inset-left));--right:max(14px,env(safe-area-inset-right));--bottom:max(12px,env(safe-area-inset-bottom))}
+  #touch{position:absolute;inset:0;touch-action:none}
+  #touch>*{position:absolute;pointer-events:auto;touch-action:none}
+  #lookZone{inset:0}
+  #moveZone{left:0;top:25%;bottom:0;width:42%}
+  #stick{position:absolute;left:calc(var(--left) + 72px);top:calc(100% - var(--bottom) - 72px);width:104px;height:104px;margin:-54px;border:2px solid rgba(255,240,215,.45);border-radius:50%;background:rgba(15,10,6,.3);opacity:.65;pointer-events:none}
+  #stick.held{opacity:1}#stick.sprint{border-color:#ffd34a}
+  #knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:rgba(255,240,215,.6)}
+  #stick.sprint #knob{background:#ffd34a}
+  .tap{box-sizing:border-box;width:60px;height:60px;border-radius:50%;border:2px solid rgba(255,240,215,.45);background:rgba(15,10,6,.5);font-size:11px;font-weight:800;letter-spacing:.5px;display:flex;align-items:center;justify-content:center}
+  .tap.held,#fireBtn.held{background:rgba(255,176,46,.8);color:#1a0f00}
+  #fireBtn{right:calc(var(--right) + 10px);bottom:calc(var(--bottom) + 16px);width:96px;height:96px;font-size:17px;border-color:#ffb02e;background:rgba(150,45,10,.55)}
+  #jumpBtn{right:calc(var(--right) + 118px);bottom:var(--bottom)}
+  #reloadBtn{right:calc(var(--right) + 122px);bottom:calc(var(--bottom) + 70px)}
+  #dashBtn{right:calc(var(--right) + 76px);bottom:calc(var(--bottom) + 124px)}
+  #swapBtn{right:var(--right);bottom:calc(var(--bottom) + 124px)}
+  #pauseBtn{right:calc(var(--right) + 108px);top:10px;width:44px;height:44px;margin:0;padding:0;letter-spacing:0;color:inherit}
+  .touch #vitals{left:var(--left);top:10px;bottom:auto;width:150px;padding:6px 10px 2px}
+  .touch #vitals .bar{margin:2px 0 5px}
+  .touch .lbl{font-size:9px}
+  .touch #stats{left:calc(var(--left) + 180px);top:10px;padding:6px 10px;font-size:11px}
+  .touch #radar{right:var(--right);top:10px;width:92px;height:92px}
+  .touch #lvl{top:10px;padding:4px 14px}
+  .touch #lvl .big{font-size:16px}.touch #lvl .sm{font-size:10px}
+  .touch #weap{right:auto;left:50%;bottom:var(--bottom);transform:translateX(-50%);min-width:0;padding:5px 12px;text-align:center}
+  .touch #wname{font-size:12px}.touch #ammo{font-size:22px}.touch #ammo small{font-size:12px}
+  .touch #reload{font-size:11px;height:auto}
+  .touch #slots{margin-top:2px;font-size:10px}.touch #slots span:not(.own){display:none}
+  .touch #toasts{bottom:110px}.touch .toast{font-size:15px}
+  #rotate{z-index:10;background:#120a05}
+  .touch.touch .screen{touch-action:pan-y}
+  @media (orientation:landscape){#rotate{display:none}}
+
+  @media (max-width:760px){.touch #stats,.touch #slots{display:none}}
+
+  /* Low windows, such as a phone held sideways. */
+  @media (max-height:600px){
+    #banner .t{font-size:34px}#banner .s{font-size:13px}
+    .screen{overflow-y:auto}
+    .card{margin:auto;max-width:720px;padding:8px 20px}
+    .card h1{font-size:30px}.card h2{font-size:12px;margin:0 0 6px}
+    .card p{font-size:13px;line-height:1.35;margin:6px 0}
+    .keys{font-size:12px;gap:2px 14px;margin:8px auto}
+    .legend{font-size:11px;gap:4px 12px;margin-top:4px}
+    .card button{font-size:17px;padding:9px 32px;margin-top:6px}
+    #subtitle{padding:8px 20px 10px;font-size:17px}
+    #speaker{font-size:11px;margin-bottom:2px}
+  }
 </style>
 </head>
 <body>
@@ -89,18 +142,28 @@
   <canvas id="radar" width="170" height="170"></canvas>
   <div class="panel" id="vitals">
     <div class="lbl">HEALTH</div><div class="bar"><b id="hpb"></b><span id="hpt"></span></div>
-    <div class="lbl">STAMINA <span style="opacity:.6">(SHIFT sprint · C dash)</span></div><div class="bar"><b id="stb"></b><span id="stt"></span></div>
+    <div class="lbl">STAMINA <span class="key-only" style="opacity:.6">(SHIFT sprint · C dash)</span></div><div class="bar"><b id="stb"></b><span id="stt"></span></div>
   </div>
   <div class="panel" id="weap"><div id="wname"></div><div id="ammo"></div><div id="reload"></div><div id="slots"></div></div>
   <div id="toasts"></div>
   <div id="banner"><div class="t" id="bt"></div><div class="s" id="bs"></div></div>
+  <div id="touch" class="touch-only">
+    <div id="lookZone"></div>
+    <div id="moveZone"><div id="stick"><div id="knob"></div></div></div>
+    <div class="tap" id="fireBtn">FIRE</div>
+    <div class="tap" id="jumpBtn">JUMP</div>
+    <div class="tap" id="reloadBtn">RELOAD</div>
+    <div class="tap" id="dashBtn">DASH</div>
+    <div class="tap" id="swapBtn">SWAP</div>
+    <button class="tap" id="pauseBtn" aria-label="Pause">II</button>
+  </div>
 </div>
 
 <div id="cinema" class="hide">
   <div id="curtain"></div>
   <div id="villain"></div>
   <div id="subtitle" class="hide"><div id="speaker"></div><div id="spoken"></div></div>
-  <div id="skip">Press any key to skip</div>
+  <div id="skip"><span class="key-only">Press any key to skip</span><span class="touch-only">Tap to skip</span></div>
 </div>
 
 <div class="screen" id="menu">
@@ -108,7 +171,13 @@
     <h1>100 FEET ROAD</h1>
     <h2>LAST STAND AT THE JUNCTION · INDIRANAGAR</h2>
     <p>The city went quiet months ago. Now the dead are coming down Old Madras Road, 100 Feet Road and the CMH side. The bus wreck behind you blocks the south road. Hold the junction for as long as you can.</p>
-    <div class="keys">
+    <div class="keys touch-only">
+      <b>Left thumb</b><span>move (push far forwards to sprint)</span>
+      <b>Right thumb</b><span>drag to aim; hold FIRE to shoot, and drag it to aim as well</span>
+      <b>JUMP</b><span>climb the fallen metro bridge!</span>
+      <b>DASH</b><span>escape quickly (uses stamina)</span>
+    </div>
+    <div class="keys key-only">
       <b>W A S D</b><span>move</span>
       <b>Mouse</b><span>aim (← → / ↑ ↓ keys work too)</span>
       <b>Left click / F</b><span>shoot (hold)</span>
@@ -126,8 +195,9 @@
     <p id="bestTxt" style="opacity:.7;font-size:13px"></p>
   </div>
 </div>
-<div class="screen hide" id="pause"><div class="card"><h1>PAUSED</h1><button id="resumeBtn">RESUME</button></div></div>
-<div class="screen hide" id="over"><div class="card"><h1>YOU FELL</h1><h2 id="overS"></h2><p id="overP"></p><button id="retryBtn">TRY AGAIN</button><p style="opacity:.6;font-size:13px">or press Enter</p></div></div>
+<div class="screen hide" id="pause"><div class="card"><h1>PAUSED</h1><button id="resumeBtn">RESUME</button> <button id="soundBtn" class="touch-only">SOUND: ON</button></div></div>
+<div class="screen hide" id="over"><div class="card"><h1>YOU FELL</h1><h2 id="overS"></h2><p id="overP"></p><button id="retryBtn">TRY AGAIN</button><p class="key-only" style="opacity:.6;font-size:13px">or press Enter</p></div></div>
+<div class="screen touch-only" id="rotate"><div class="card"><h1>TURN YOUR PHONE</h1><p>The game is played sideways. If the picture does not turn, switch off the rotation lock of your phone.</p><button id="turnBtn">TURN FOR ME</button></div></div>
 
 <script type="importmap">
 { "imports": {
