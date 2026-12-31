@@ -3,6 +3,7 @@
 //   Material.polygonOffset https://threejs.org/docs/pages/Material.html
 import * as THREE from 'three';
 import { ROAD_HALF_WIDTH, WALKWAY_HEIGHT, WALKWAY_OUTER_EDGE } from '../core/constants.js';
+import { createSkyReflection } from '../core/sky.js';
 import { randomBetween } from '../core/math.js';
 import { tileBoxUvs } from '../graphics/boxUv.js';
 import { bloodPoolTextures, roadNameTexture, zebraCrossingTexture } from '../graphics/decalTextures.js';
@@ -19,6 +20,8 @@ function buildRoad() {
   const uv = geometry.attributes.uv;
   const tileCount = GROUND_SIZE / ROAD_TILE_SIZE;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * tileCount, uv.getY(i) * tileCount);
+  materials.road.envMap = createSkyReflection();
+  materials.road.envMapIntensity = 1.1;
   addMesh(geometry, materials.road, 0, 0, 0, { castShadow: false });
 }
 

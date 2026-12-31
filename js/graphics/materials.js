@@ -7,7 +7,7 @@ import {
   emergencyScreenTexture,
   shopSignTexture,
 } from './signTextures.js';
-import { concreteTexture, createFacadeTexture, paverTexture, shutterTexture } from './surfaceTextures.js';
+import { concreteTexture, createFacadeTexture, paverTexture, puddleTexture, shutterTexture } from './surfaceTextures.js';
 
 /** A matte, non-metallic material. `options` overrides any MeshStandardMaterial setting. */
 export const matteMaterial = (color, options = {}) =>
@@ -18,7 +18,10 @@ const texturedMaterial = (map, roughness, options = {}) =>
 
 export const materials = {
   // Ground and buildings
-  road: texturedMaterial(concreteTexture, 0.95),
+  // Wet: the puddle picture makes it smooth in places. world/ground.js adds the reflected sky.
+  road: texturedMaterial(concreteTexture, 1, {
+    color: 0x80848e, roughnessMap: puddleTexture, aoMap: puddleTexture,
+  }),
   paver: texturedMaterial(paverTexture, 0.95),
   curb: matteMaterial(0x9a958b),
   roof: matteMaterial(0x5b5650),
@@ -37,6 +40,7 @@ export const materials = {
     emissiveIntensity: 0.35,
   }),
   signBox: matteMaterial(0x2a2a2a),
+  lampShade: matteMaterial(0x24262b, { metalness: 0.5, roughness: 0.6, side: THREE.DoubleSide }),
   signalOff: matteMaterial(0x1d1b19),
   signalRed: new THREE.MeshStandardMaterial({ color: 0x330000, emissive: 0xff2010, emissiveIntensity: 1.5 }),
 

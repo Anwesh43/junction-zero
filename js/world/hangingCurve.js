@@ -1,4 +1,4 @@
-// Sagging lines, used for cables and bunting strings.
+// Sagging lines, used for cables and string lights.
 //   Line https://threejs.org/docs/pages/Line.html
 import * as THREE from 'three';
 

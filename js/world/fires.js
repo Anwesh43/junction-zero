@@ -8,6 +8,7 @@ import { createFlameMaterial } from '../graphics/flameMaterial.js';
 import { matteMaterial } from '../graphics/materials.js';
 import { rustyMetalTexture } from '../graphics/surfaceTextures.js';
 import { addCollider } from '../physics/colliders.js';
+import { addLightPool } from './streetLamps.js';
 import { addGroup, addMesh, world } from './worldGroup.js';
 
 const BARREL_HEIGHT = 1;
@@ -33,12 +34,14 @@ function addFlames(x, y, z, scale, spread) {
 
 /** @param {number} spread how far from its centre the fire reaches, in metres */
 function addFire(x, y, z, scale, { hasLight = true, spread = 0.14 } = {}) {
-  const baseIntensity = 18 * scale;
+  const baseIntensity = 42 * scale;
   let light = null;
   if (hasLight) {
     light = new THREE.PointLight(0xff7a2a, baseIntensity, 16 * scale, 1.6);
     light.position.set(x, y + 1.1 * scale, z);
     scene.add(light);
+  } else {
+    addLightPool(x, z, 9 * scale, 0xff7a2a, 0.4);
   }
   addFlames(x, y, z, scale, spread);
   fires.push({ light, baseIntensity, x, y, z, scale, spread, smokeTimer: 0, emberTimer: 0, seed: Math.random() * 100 });
@@ -69,7 +72,7 @@ export function buildFires() {
   addBarrelFire(12.6, 13.2, 1);
   addFire(-58, 3.3, 3, 1.6, { spread: 2.2 }); // burnt bus
   addFire(3, 1.2, -55, 1.2, { spread: 0.7 }); // burnt red car
-  // Lights are expensive, so the small fires go without.
+  // Lights are expensive, so the small fires only have painted light on the ground.
   addBarrelFire(-13.2, -14, 0.9, { hasLight: false });
   addFire(76, 1.2, 6, 1, { hasLight: false, spread: 0.4 }); // burnt auto rickshaw
 }

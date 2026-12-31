@@ -151,8 +151,8 @@ Timers count down in seconds: `player.reloadTimer = 1.5` means "reloading for an
 | File | Purpose |
 |---|---|
 | `renderer.js` | the renderer, scene and camera, plus fog and window resizing |
-| `lighting.js` | ambient light, and the sun with its shadow |
-| `sky.js` | the sky dome, sun disc and cloud photo (`assets/Sky.jpg`) |
+| `lighting.js` | ambient light, and the moon with its shadow |
+| `sky.js` | the night sky, stars and moon, and the sky that the wet road reflects |
 | `constants.js` | level dimensions such as road width |
 | `math.js` | random numbers, `clamp`, `lerp`, `vec3`, and the seeded random used for the layout |
 | `ringPool.js` | a fixed set of objects that are reused in turn |
@@ -186,7 +186,7 @@ See [Shared state](#shared-state).
 
 ### `world/`: the junction
 
-`buildWorld.js` calls one build function per file: `ground.js`, `buildings.js`, `metroViaduct.js`, `vehicles.js`, `southBarricade.js`, `trees.js`, `streetPoles.js`, `bunting.js`, `debris.js` and `fires.js`. `streetProps.js` runs after the models have loaded, and so do the `upgrade...()` functions in `vehicles.js`, `metroViaduct.js`, `trees.js` and `debris.js`, which replace simple shapes by models. `treeBranches.js` grows the branches of the trees. `worldGroup.js` has the helpers `addMesh`, `addBox` and `addGroup`, and `hangingCurve.js` shapes the cables and bunting.
+`buildWorld.js` calls one build function per file: `ground.js`, `buildings.js`, `metroViaduct.js`, `vehicles.js`, `southBarricade.js`, `trees.js`, `streetPoles.js`, `streetLamps.js`, `stringLights.js`, `debris.js` and `fires.js`. `streetProps.js` runs after the models have loaded, and so do the `upgrade...()` functions in `vehicles.js`, `metroViaduct.js`, `trees.js` and `debris.js`, which replace simple shapes by models. `treeBranches.js` grows the branches of the trees. `worldGroup.js` has the helpers `addMesh`, `addBox` and `addGroup`, and `hangingCurve.js` shapes the cables and the ropes of the string lights.
 
 ### `physics/`: collisions
 
@@ -254,7 +254,9 @@ The game has its own small collision code instead of a physics engine. Every sol
 
 ### `effects/`: visual effects
 
-`updateEffects.js` runs them all: `particles.js` (sparks, embers), `blood.js` (mist, drops, stains and spreading pools), `fallingAsh.js`, `smoke.js`, `tracers.js` (bullet trails) and `fireEffects.js` (moving flames, flickering light, embers and smoke of the fires). `muzzleFlash.js` needs no update of its own.
+`updateEffects.js` runs them all: `particles.js` (sparks, embers), `blood.js` (mist, drops, stains and spreading pools), `fallingAsh.js`, `smoke.js`, `tracers.js` (bullet trails) and `fireEffects.js` (moving flames, flickering light, embers and smoke of the fires). `streetLampEffects.js` and `groundMist.js` make the night: see "Street lamps" below. `muzzleFlash.js` needs no update of its own.
+
+**Street lamps:** every lamp in `world/streetLamps.js` has a painted beam and a painted pool of light. Real light is expensive, so only the few lamps nearest to the view have it (4, or 2 on phones). `streetLampEffects.js` moves these lights from lamp to lamp while they are faded out, and shows the painted pool instead.
 
 Effects never add new meshes during play. They reuse a fixed number, through `core/ringPool.js` or arrays of a fixed size.
 
@@ -300,7 +302,7 @@ New to three.js? Read [Fundamentals](https://threejs.org/manual/#en/fundamentals
 | Tone mapping and colour space | film-like contrast; canvas textures are marked as sRGB | `core/renderer.js`, `graphics/canvasTexture.js` | [Color management](https://threejs.org/manual/#en/color-management) |
 | Scene | the root that holds everything that is drawn | `core/renderer.js` | [Scene](https://threejs.org/docs/pages/Scene.html) |
 | Camera | the player's view; its field of view widens while sprinting | `core/renderer.js`, `camera/cameraController.js` | [PerspectiveCamera](https://threejs.org/docs/pages/PerspectiveCamera.html), [Cameras](https://threejs.org/manual/#en/cameras) |
-| Fog | the brown haze that zombies come out of | `core/renderer.js` | [Fog](https://threejs.org/docs/pages/Fog.html), [Fog manual](https://threejs.org/manual/#en/fog) |
+| Fog | the blue haze that zombies come out of | `core/renderer.js` | [Fog](https://threejs.org/docs/pages/Fog.html), [Fog manual](https://threejs.org/manual/#en/fog) |
 | Timer | measures the time between frames | `main.js` | [Timer](https://threejs.org/docs/pages/Timer.html) |
 | Resizing | updates the camera and renderer with the window | `core/renderer.js` | [Responsive design](https://threejs.org/manual/#en/responsive) |
 
@@ -312,7 +314,7 @@ New to three.js? Read [Fundamentals](https://threejs.org/manual/#en/fundamentals
 | Object3D and Group | objects have parents, and children move along with them: wheels with a car, hands with an arm | `world/vehicles.js`, `graphics/boxFigure.js` | [Object3D](https://threejs.org/docs/pages/Object3D.html), [Group](https://threejs.org/docs/pages/Group.html), [Scene graph](https://threejs.org/manual/#en/scenegraph) |
 | World position | where a child really is, such as the gun's muzzle or the hand bone | `player/playerModel.js` | [Object3D.getWorldPosition](https://threejs.org/docs/pages/Object3D.html#getWorldPosition) |
 | InstancedMesh | draws 420 rocks in a single call, or all the leaves of a tree | `world/debris.js`, `world/trees.js`, `world/southBarricade.js` | [InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) |
-| Line | cables and bunting strings | `world/hangingCurve.js` | [Line](https://threejs.org/docs/pages/Line.html), [LineBasicMaterial](https://threejs.org/docs/pages/LineBasicMaterial.html) |
+| Line | cables | `world/hangingCurve.js` | [Line](https://threejs.org/docs/pages/Line.html), [LineBasicMaterial](https://threejs.org/docs/pages/LineBasicMaterial.html) |
 | Points | sparks and ash: thousands of dots in one object | `effects/particles.js`, `effects/fallingAsh.js` | [Points](https://threejs.org/docs/pages/Points.html), [PointsMaterial](https://threejs.org/docs/pages/PointsMaterial.html) |
 | Sprite | smoke: a flat picture that always faces the camera | `effects/smoke.js` | [Sprite](https://threejs.org/docs/pages/Sprite.html), [SpriteMaterial](https://threejs.org/docs/pages/SpriteMaterial.html) |
 
@@ -321,9 +323,9 @@ New to three.js? Read [Fundamentals](https://threejs.org/manual/#en/fundamentals
 | Concept | What it does here | Used in | Docs |
 |---|---|---|---|
 | Built-in shapes | buildings, cars, items | `world/`, `pickups/pickupModels.js` | [Primitives](https://threejs.org/manual/#en/primitives), [BoxGeometry](https://threejs.org/docs/pages/BoxGeometry.html), [CylinderGeometry](https://threejs.org/docs/pages/CylinderGeometry.html), [PlaneGeometry](https://threejs.org/docs/pages/PlaneGeometry.html) |
-| BufferGeometry | shapes built point by point: bunting flags, particles | `world/bunting.js`, `effects/particles.js` | [BufferGeometry](https://threejs.org/docs/pages/BufferGeometry.html), [Custom BufferGeometry](https://threejs.org/manual/#en/custom-buffergeometry) |
+| BufferGeometry | shapes built point by point: particles, stars | `effects/particles.js`, `core/sky.js` | [BufferGeometry](https://threejs.org/docs/pages/BufferGeometry.html), [Custom BufferGeometry](https://threejs.org/manual/#en/custom-buffergeometry) |
 | Attributes and `needsUpdate` | sends changed particle positions to the GPU | `effects/particles.js` | [BufferAttribute](https://threejs.org/docs/pages/BufferAttribute.html), [How to update things](https://threejs.org/manual/#en/how-to-update-things) |
-| Vertex colours | the sky gradient and the flags | `core/sky.js`, `world/bunting.js` | [Material.vertexColors](https://threejs.org/docs/pages/Material.html#vertexColors) |
+| Vertex colours | the night sky gradient | `core/sky.js` | [Material.vertexColors](https://threejs.org/docs/pages/Material.html#vertexColors) |
 | Merging geometry | both zombie eyes as one shape | `graphics/boxFigure.js` | [BufferGeometryUtils](https://threejs.org/docs/pages/module-BufferGeometryUtils.html) |
 
 ### Materials and textures
@@ -343,8 +345,10 @@ New to three.js? Read [Fundamentals](https://threejs.org/manual/#en/fundamentals
 | Concept | What it does here | Used in | Docs |
 |---|---|---|---|
 | Hemisphere light | soft light from the sky and the ground | `core/lighting.js` | [HemisphereLight](https://threejs.org/docs/pages/HemisphereLight.html), [Lights](https://threejs.org/manual/#en/lights) |
-| Directional light | the low sun | `core/lighting.js` | [DirectionalLight](https://threejs.org/docs/pages/DirectionalLight.html) |
-| Shadow map | sun shadows; the shadow area follows the player | `core/lighting.js` | [DirectionalLightShadow](https://threejs.org/docs/pages/DirectionalLightShadow.html), [Shadows](https://threejs.org/manual/#en/shadows) |
+| Directional light | the moon | `core/lighting.js` | [DirectionalLight](https://threejs.org/docs/pages/DirectionalLight.html) |
+| Shadow map | moon shadows; the shadow area follows the player | `core/lighting.js` | [DirectionalLightShadow](https://threejs.org/docs/pages/DirectionalLightShadow.html), [Shadows](https://threejs.org/manual/#en/shadows) |
+| Spot light | the street lamps nearest to the view | `world/streetLamps.js` | [SpotLight](https://threejs.org/docs/pages/SpotLight.html) |
+| Environment map | the sky in the puddles; `puddleTexture` says where the road is wet | `core/sky.js`, `world/ground.js` | [PMREMGenerator](https://threejs.org/docs/pages/PMREMGenerator.html) |
 | Point light | fires and the muzzle flash | `world/fires.js`, `effects/muzzleFlash.js` | [PointLight](https://threejs.org/docs/pages/PointLight.html) |
 
 ### Models and animation
@@ -381,6 +385,9 @@ New to three.js? Read [Fundamentals](https://threejs.org/manual/#en/fundamentals
 | add a building or a tree | `BUILDINGS` in `world/buildings.js`, `TREES` in `world/trees.js` (pink trumpet trees and gulmohars; their colours are in `SPECIES`) |
 | add a car | `buildAbandonedVehicles()` in `world/vehicles.js` |
 | use another character model | `MODEL_FILES` in `assets/modelLoader.js`; if its clips have other names, also the `play()` calls in `playerModel.js`, `zombieFactory.js` and `zombieAnimation.js` |
+| make the night brighter or darker | `AMBIENT_STRENGTH` and the moon in `core/lighting.js`, `LIGHT_INTENSITY` in `effects/streetLampEffects.js` |
+| add a rope with bulbs | `ROPES` in `world/stringLights.js` |
+| add a street lamp | `LAMP_POSITIONS` in `world/streetLamps.js` |
 | make the haze thicker | `HAZE_START` and `HAZE_END` in `core/renderer.js` |
 | add a key | `keyActions` in `input/controls.js` |
 | add a touch button | a `tap` element in `#touch` (`index.html`) and `connectButton()` in `input/touchControls.js` |
@@ -394,7 +401,7 @@ New to three.js? Read [Fundamentals](https://threejs.org/manual/#en/fundamentals
 **Take care with these:**
 
 - The walkable bridge is described twice: as a mesh in `world/metroViaduct.js` and as a slope in `physics/ground.js`. Change both together.
-- Buildings, trees and bunting share one seeded random sequence. Adding a building changes how the trees and bunting look.
+- Buildings, trees and string lights share one seeded random sequence. Adding a building changes how the trees and string lights look.
 
 ## Conventions
 

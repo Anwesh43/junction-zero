@@ -22,7 +22,7 @@ export const smoothingFactor = (rate, deltaSeconds) => 1 - Math.exp(-rate * delt
 export const vec3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 // A tiny seeded generator. The street layout uses it instead of Math.random(), so
-// trees, water tanks and bunting look the same on every page load.
+// trees, water tanks and string lights look the same on every page load.
 let layoutSeed = 7;
 export function seededRandom() {
   layoutSeed = (layoutSeed * 16807) % 2147483647;

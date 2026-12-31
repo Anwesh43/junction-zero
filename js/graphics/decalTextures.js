@@ -16,7 +16,7 @@ export const zebraCrossingTexture = createCanvasTexture(256, 64, (ctx, w, h) => 
 });
 
 /** Smooth random values between 0 and 1: a grid of random numbers, blended in between. */
-function createNoise(cells) {
+export function createNoise(cells) {
   const grid = Array.from({ length: (cells + 1) ** 2 }, Math.random);
   const smooth = (t) => t * t * (3 - 2 * t);
   return (u, v) => {
@@ -132,6 +132,32 @@ export const dotTexture = createCanvasTexture(32, 32, (ctx) => {
 });
 
 /** Soft round patch of light. */
+/** A bulb with a halo, and its beam in misty air. The bulb sits an eighth below the top edge. */
+export const lampBeamTexture = createCanvasTexture(256, 256, (ctx, w, h) => {
+  const x = w / 2;
+  const y = h / 8;
+  const beam = ctx.createLinearGradient(0, y, 0, h);
+  beam.addColorStop(0, 'rgba(255,255,255,.075)');
+  beam.addColorStop(0.45, 'rgba(255,255,255,.028)');
+  beam.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = beam;
+  for (let halfWidth = 8; halfWidth <= 100; halfWidth += 8) { // many narrow beams give a soft edge
+    ctx.beginPath();
+    ctx.moveTo(x - 3, y);
+    ctx.lineTo(x + 3, y);
+    ctx.lineTo(x + halfWidth, h);
+    ctx.lineTo(x - halfWidth, h);
+    ctx.fill();
+  }
+  const halo = ctx.createRadialGradient(x, y, 0, x, y, y);
+  halo.addColorStop(0, 'rgba(255,255,255,1)');
+  halo.addColorStop(0.2, 'rgba(255,255,255,.4)');
+  halo.addColorStop(0.5, 'rgba(255,255,255,.1)');
+  halo.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, w, h);
+});
+
 export const glowTexture = createCanvasTexture(128, 128, (ctx) => {
   const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 63);
   gradient.addColorStop(0, 'rgba(255,255,255,.9)');

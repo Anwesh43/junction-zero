@@ -1,5 +1,7 @@
-// Keeps slow phones playable: when frames take too long, draws fewer pixels and then no shadows.
-import { setSunShadows } from './lighting.js';
+// Keeps slow phones playable: when frames take too long, draws fewer pixels, then no
+// shadows and no real light from the lamps (their painted light stays).
+import { setMoonShadows } from './lighting.js';
+import { setLampLightsOn } from '../world/streetLamps.js';
 import { renderer } from './renderer.js';
 
 const SLOW_FRAME_MS = 36; // about 28 frames per second. Power saving limits phones to 30, which is fine
@@ -9,10 +11,10 @@ const PAUSE_MS = 250; // a longer gap is a stall or a hidden tab, not a slow fra
 
 /** From best to fastest. */
 const STEPS = [
-  { pixelRatio: 1.5, hasShadows: true },
-  { pixelRatio: 1.1, hasShadows: true },
-  { pixelRatio: 1.1, hasShadows: false },
-  { pixelRatio: 0.8, hasShadows: false },
+  { pixelRatio: 1.5, hasShadows: true, hasLampLights: true },
+  { pixelRatio: 1.1, hasShadows: true, hasLampLights: true },
+  { pixelRatio: 1.1, hasShadows: false, hasLampLights: false },
+  { pixelRatio: 0.8, hasShadows: false, hasLampLights: false },
 ];
 
 let step = -1;
@@ -23,9 +25,10 @@ let slowChecks = 0;
 
 function goToNextStep() {
   step += 1;
-  const { pixelRatio, hasShadows } = STEPS[step];
+  const { pixelRatio, hasShadows, hasLampLights } = STEPS[step];
   renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatio));
-  setSunShadows(hasShadows);
+  setMoonShadows(hasShadows);
+  setLampLightsOn(hasLampLights);
 }
 
 /** Call once per frame while playing on a phone. @param {number} now milliseconds */

@@ -20,7 +20,7 @@ const geometry = new THREE.BufferGeometry();
 geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 const ash = new THREE.Points(
   geometry,
-  new THREE.PointsMaterial({ color: 0xcfc3b0, size: 0.06, transparent: true, opacity: 0.7, depthWrite: false }),
+  new THREE.PointsMaterial({ color: 0x8c9ad0, size: 0.05, transparent: true, opacity: 0.5, depthWrite: false }),
 );
 ash.frustumCulled = false;
 scene.add(ash);

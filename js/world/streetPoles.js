@@ -1,14 +1,10 @@
-// Traffic signals, direction signs, street lamps and the cables between them.
+// Traffic signals, direction signs and the cables over the street.
 import * as THREE from 'three';
 import { vec3 } from '../core/math.js';
 import { materials } from '../graphics/materials.js';
 import { addCollider } from '../physics/colliders.js';
 import { createHangingCurve, createLine } from './hangingCurve.js';
 import { addBox, addGroup, addMesh, world } from './worldGroup.js';
-
-const LAMP_POSITIONS = [
-  [-13, -36], [13, -48], [-36, 13], [36, -13], [60, 13], [-60, -13], [13, 44], [-13, -70],
-];
 
 // Start and end point of each pair of cables
 const CABLE_ROUTES = [
@@ -59,14 +55,6 @@ function buildDirectionSigns() {
   southSign.rotation.y = Math.PI;
 }
 
-function buildStreetLamps() {
-  for (const [x, z] of LAMP_POSITIONS) {
-    addPole(x, z, 8);
-    const arm = addBox(0.1, 0.1, 2, materials.metal, x, 7.9, z);
-    arm.rotation.y = Math.atan2(-x, -z); // point at the junction
-  }
-}
-
 function buildCables() {
   const material = new THREE.LineBasicMaterial({ color: 0x111111 });
   for (const [start, end] of CABLE_ROUTES) {
@@ -83,6 +71,5 @@ function buildCables() {
 export function buildStreetPoles() {
   buildTrafficSignals();
   buildDirectionSigns();
-  buildStreetLamps();
   buildCables();
 }

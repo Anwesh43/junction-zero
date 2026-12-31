@@ -9,6 +9,7 @@ import * as THREE from 'three';
 export const foliageTime = { value: 0 };
 
 const ALPHA_TEST = 0.35;
+const NIGHT_GLOW = 0.22; // little light shines through leaves at night
 
 const vertexHeader = /* glsl */ `
   uniform float foliageTime;
@@ -70,7 +71,7 @@ export function createFoliageMaterials(picture, glow) {
     alphaTest: ALPHA_TEST, // cuts the shape out without having to sort the cards
     emissive: 0xffffff,
     emissiveMap: map,
-    emissiveIntensity: glow,
+    emissiveIntensity: glow * NIGHT_GLOW,
   });
   const depthMaterial = new THREE.MeshDepthMaterial({ map, alphaTest: ALPHA_TEST, side: THREE.DoubleSide });
   return { material: addCardShader(material), depthMaterial: addCardShader(depthMaterial) };

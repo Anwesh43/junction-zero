@@ -3,7 +3,7 @@
 import { playVoice, stopVoice } from '../audio/voiceLines.js';
 import { setMusicDucked } from '../audio/music.js';
 import { soundEffects } from '../audio/soundEffects.js';
-import { centreSunOn, setAmbientBoost } from '../core/lighting.js';
+import { centreMoonOn, setAmbientBoost } from '../core/lighting.js';
 import { clamp, vec3 } from '../core/math.js';
 import { camera, DEFAULT_FOV } from '../core/renderer.js';
 import { centreSkyOnCamera } from '../core/sky.js';
@@ -24,7 +24,7 @@ const SUBTITLE_SECONDS_PER_LETTER = 0.065;
 const SUBTITLE_MIN_SECONDS = 1.8;
 const WALL_MARGIN = 0.25;
 const HERO_CHEST = 1.4;
-const AMBIENT_BOOST = 2;
+const AMBIENT_BOOST = 1.45;
 const NAME_SECONDS = 2.2;
 
 /** Empty stretches of road on which a new villain is shown. */
@@ -210,7 +210,7 @@ function updateCamera(dt) {
   camera.fov = shot.fov;
   camera.updateProjectionMatrix();
   centreSkyOnCamera();
-  centreSunOn(Math.round(target.x / 2) * 2, Math.round(target.z / 2) * 2);
+  centreMoonOn(Math.round(target.x / 2) * 2, Math.round(target.z / 2) * 2);
 }
 
 /** Runs instead of the normal game while a scene plays. */

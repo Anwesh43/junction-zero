@@ -1,5 +1,6 @@
 // Textures for the big surfaces: road, walkway, building fronts and shop shutters.
-import { pickRandom, randomBetween } from '../core/math.js';
+import * as THREE from 'three';
+import { clamp, pickRandom, randomBetween } from '../core/math.js';
 import {
   createCanvasTexture,
   drawCracks,
@@ -9,6 +10,7 @@ import {
   fillBackground,
   strokeLine,
 } from './canvasTexture.js';
+import { createNoise } from './decalTextures.js';
 
 /** Grey road slabs. One tile covers 8 m, with a seam every 4 m. */
 export const concreteTexture = createCanvasTexture(1024, 1024, (ctx, w, h) => {
@@ -31,6 +33,33 @@ export const concreteTexture = createCanvasTexture(1024, 1024, (ctx, w, h) => {
 
   drawCracks(ctx, w, h, 14);
 });
+
+/**
+ * Where the road is wet. Not a picture but two numbers per pixel: red = how much light from the
+ * sky the surface scatters (puddles are darker), green = roughness (puddles are smooth).
+ */
+export const puddleTexture = createCanvasTexture(512, 512, (ctx, w, h) => {
+  const large = createNoise(7);
+  const medium = createNoise(17);
+  const fine = createNoise(60);
+  const image = ctx.createImageData(w, h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const u = x / w;
+      const v = y / h;
+      const height = large(u, v) * 0.6 + medium(u, v) * 0.3 + fine(u, v) * 0.1;
+      const water = clamp((height - 0.49) / 0.05, 0, 1);
+      const i = (y * w + x) * 4;
+      image.data[i] = 255 - water * 130;
+      image.data[i + 1] = 190 - water * 172 + (1 - water) * fine(u, v) * 40;
+      image.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+});
+puddleTexture.colorSpace = THREE.NoColorSpace; // numbers, not colours
+puddleTexture.wrapS = puddleTexture.wrapT = THREE.MirroredRepeatWrapping; // no seam between tiles
+puddleTexture.repeat.set(0.25, 0.25); // four times the size of a road tile, so that it repeats less visibly
 
 /** Interlocking walkway bricks. */
 export const paverTexture = createCanvasTexture(512, 512, (ctx, w, h) => {

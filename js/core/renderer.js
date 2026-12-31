@@ -6,8 +6,9 @@ import * as THREE from 'three';
 import { byId } from './dom.js';
 
 const MAX_PIXEL_RATIO = 1.25; // keeps high-density screens from rendering too many pixels
-const HAZE_COLOR = 0x8a6f52;
-const HAZE_START = 18;
+/** Also the colour of the sky at the horizon. */
+export const HAZE_COLOR = 0x38447c;
+const HAZE_START = 12;
 const HAZE_END = 105;
 
 /** Normal vertical field of view, in degrees. */

@@ -3,7 +3,7 @@
 //   PerspectiveCamera https://threejs.org/docs/pages/PerspectiveCamera.html
 //   Euler             https://threejs.org/docs/pages/Euler.html
 import * as THREE from 'three';
-import { centreSunOn } from '../core/lighting.js';
+import { centreMoonOn } from '../core/lighting.js';
 import { lerp, smoothingFactor, vec3 } from '../core/math.js';
 import { camera, DEFAULT_FOV } from '../core/renderer.js';
 import { centreSkyOnCamera } from '../core/sky.js';
@@ -74,7 +74,7 @@ export function updateFollowCamera(dt) {
   centreSkyOnCamera();
   // The shadow area follows in steps; moving it continuously would make shadow edges shimmer.
   const snap = (value) => Math.round(value / SHADOW_STEP) * SHADOW_STEP;
-  centreSunOn(snap(player.position.x), snap(player.position.z));
+  centreMoonOn(snap(player.position.x), snap(player.position.z));
 }
 
 /** Slow swing around the junction behind the title screen. */
@@ -83,7 +83,7 @@ export function updateMenuCamera() {
   camera.position.set(Math.sin(angle) * 16, 6.5, 14 + Math.cos(angle) * 6);
   camera.lookAt(0, 3.5, -10);
   centreSkyOnCamera();
-  centreSunOn(0, 0);
+  centreMoonOn(0, 0);
 }
 
 /** Rises slowly above the fallen player. */
