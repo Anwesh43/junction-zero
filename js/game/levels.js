@@ -1,5 +1,6 @@
 // Starting a level, clearing it, and the break in between.
 import { soundEffects } from '../audio/soundEffects.js';
+import { playCutscenes } from '../cutscenes/cutscenePlayer.js';
 import { pickRandom } from '../core/math.js';
 import { spawnPickup } from '../pickups/pickupFactory.js';
 import { findClearSpotNearPlayer } from '../pickups/pickupPlacement.js';
@@ -51,9 +52,16 @@ function dropWeaponCrate(level) {
   }
 }
 
+/** Shows the scenes that belong to a level, if they are new to the player, and then starts it. */
 export function startLevel(level) {
+  game.level = level; // the zombies in the scenes have the strength of this level
+  const newcomer = NEWCOMER_AT_LEVEL[level];
+  const scenes = [level === 1 && 'intro', newcomer].filter(Boolean);
+  playCutscenes(scenes, () => beginLevel(level));
+}
+
+function beginLevel(level) {
   const hasGiant = level % GIANT_EVERY_LEVELS === 0;
-  game.level = level;
   game.phase = GamePhase.PLAYING;
   game.zombiesToSpawn = FIRST_LEVEL_ZOMBIES + (level - 1) * EXTRA_ZOMBIES_PER_LEVEL;
   game.spawnTimer = FIRST_SPAWN_DELAY;

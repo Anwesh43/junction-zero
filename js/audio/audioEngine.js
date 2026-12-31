@@ -37,9 +37,7 @@ export function initAudio() {
 /** Looped noise through a low-pass filter that a slow oscillator opens and closes. */
 function startAmbientWind() {
   const { context } = audio;
-  const source = context.createBufferSource();
-  source.buffer = noiseBuffer;
-  source.loop = true;
+  const source = createNoiseLoop();
   const filter = createFilter('lowpass', 380);
   const volume = context.createGain();
   volume.gain.value = 0.07;
@@ -60,7 +58,21 @@ export function setSoundEffectsMuted(isMuted) {
   if (masterGain) masterGain.gain.value = isMuted ? 0 : MASTER_VOLUME;
 }
 
-function createFilter(type, frequency, resonance = 1) {
+/** Endless white noise. Not started yet. */
+export function createNoiseLoop() {
+  const source = audio.context.createBufferSource();
+  source.buffer = noiseBuffer;
+  source.loop = true;
+  return source;
+}
+
+/** Stops all sounds where they are, or lets them go on. The music is separate. */
+export function setSoundsPaused(isPaused) {
+  if (isPaused) audio.context?.suspend();
+  else audio.context?.resume();
+}
+
+export function createFilter(type, frequency, resonance = 1) {
   const filter = audio.context.createBiquadFilter();
   filter.type = type;
   filter.frequency.value = frequency;

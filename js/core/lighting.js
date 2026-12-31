@@ -7,7 +7,14 @@ import { scene } from './renderer.js';
 const SHADOW_HALF_SIZE = 55; // the shadow map covers a square this far from its centre
 const SUN_OFFSET = { x: -60, y: 80, z: 45 };
 
-scene.add(new THREE.HemisphereLight(0xd8c2a4, 0x4a3b2c, 1.6));
+const AMBIENT_STRENGTH = 1.6;
+const ambientLight = new THREE.HemisphereLight(0xd8c2a4, 0x4a3b2c, AMBIENT_STRENGTH);
+scene.add(ambientLight);
+
+/** Brightens the shadows, so that faces can be seen in close-ups. 1 = normal. */
+export function setAmbientBoost(factor) {
+  ambientLight.intensity = AMBIENT_STRENGTH * factor;
+}
 
 const sunLight = new THREE.DirectionalLight(0xffc591, 2.6);
 sunLight.castShadow = true;

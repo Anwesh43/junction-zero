@@ -4,6 +4,7 @@ Files: Characters_Shaun_SingleWeapon, Zombie_Basic, Zombie_Arm, Zombie_Chubby (g
 Also: Characters_GermanShepherd, Vehicle_Sports/Pickup/Truck, Pistol, SMG, Shotgun, Rifle, TrafficCone_1, TrafficBarrier_1, TrashBag_1/2, Wheels_Stack (same kit, CC0)
 Music: assets/music.mp3 generated with ElevenLabs Music (eleven_music_v2_5) on 2026-12-29 for this game.
 Sound effects: assets/sfx/ generated with ElevenLabs Sound Effects (eleven_text_to_sound_v3) on 2026-12-31 for this game, then trimmed.
+Voices: assets/voice/ generated with ElevenLabs (eleven_v4) on 2026-12-31 for this game, with the library voices Vinay, Sumana, Kumaran, Nawab, Krish, Danish Khan and Naikseena.
 Generated with Meshy (https://www.meshy.ai) on 2026-12-30 for this game:
   From the game owner's reference images: Hero, Hero_Rifle, Zombie_Techie, Zombie_Conductor, Zombie_Runner, Zombie_Constable, Zombie_Vendor, Vehicle_AutoRickshaw, Kettle (.glb)
   From text prompts (picture first, then image to 3D): Tree, Rock, ConcreteChunk, Heart, AmmoBox, Bullet, MetroPier, MetroDeck, Pistol, SMG, Shotgun, LMG (.glb)

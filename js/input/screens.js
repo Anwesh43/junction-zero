@@ -1,7 +1,7 @@
 // Moving between the menu, the game, the pause screen and the game-over screen.
 // Pointer lock hides the mouse and gives endless movement:
 //   https://developer.mozilla.org/docs/Web/API/Pointer_Lock_API
-import { initAudio } from '../audio/audioEngine.js';
+import { initAudio, setSoundsPaused } from '../audio/audioEngine.js';
 import { playMusic, setMusicDucked } from '../audio/music.js';
 import { byId, hideElement, showElement } from '../core/dom.js';
 import { canvas } from '../core/renderer.js';
@@ -42,13 +42,15 @@ export function pause() {
   game.phase = GamePhase.PAUSED;
   mouse.isFiring = false;
   showElement('pause');
+  setSoundsPaused(true); // a spoken line goes on where it stopped
   setMusicDucked(true);
   byId('resumeBtn').focus();
 }
 
 export function resume() {
   hideElement('pause');
-  setMusicDucked(false);
+  setSoundsPaused(false);
   game.phase = phaseBeforePause;
+  setMusicDucked(game.phase === GamePhase.CUTSCENE);
   lockPointer();
 }

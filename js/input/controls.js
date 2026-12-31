@@ -1,5 +1,6 @@
 // Connects the keyboard, the mouse and the menu buttons to the game.
 import { toggleMute } from '../audio/music.js';
+import { skipCutscene } from '../cutscenes/cutscenePlayer.js';
 import { byId, isElementHidden } from '../core/dom.js';
 import { canvas } from '../core/renderer.js';
 import { tryDash, tryJump } from '../player/playerMovement.js';
@@ -12,6 +13,9 @@ import { isPointerLocked, lockPointer, pause, restart, resume, startFromMenu } f
 
 const MOUSE_SENSITIVITY = 0.0022; // radians per pixel
 const LEFT_BUTTON = 0;
+
+const canPause = () => isActivePhase() || game.phase === GamePhase.CUTSCENE;
+
 /** Keys that would otherwise scroll the page. */
 const SCROLLING_KEYS = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
@@ -27,7 +31,7 @@ function handleScreenKey(code) {
     return true;
   }
   if (code === 'Escape' || code === 'KeyP') {
-    if (isActivePhase()) pause();
+    if (canPause()) pause();
     else if (game.phase === GamePhase.PAUSED && code === 'KeyP') resume();
     return true;
   }
@@ -53,12 +57,20 @@ function handleGameKey(event) {
   if (slotWeapon) switchWeapon(slotWeapon);
 }
 
+/** During a cutscene any key skips, except mute and system shortcuts. */
+function handleCutsceneKey(event) {
+  if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.code === 'KeyM') toggleMute();
+  else skipCutscene();
+}
+
 function connectKeyboard() {
   addEventListener('keydown', (event) => {
     heldKeys[event.code] = true;
     if (SCROLLING_KEYS.includes(event.code)) event.preventDefault();
     if (handleScreenKey(event.code)) return;
-    if (isActivePhase()) handleGameKey(event);
+    if (game.phase === GamePhase.CUTSCENE) handleCutsceneKey(event);
+    else if (isActivePhase()) handleGameKey(event);
   });
   addEventListener('keyup', (event) => {
     heldKeys[event.code] = false;
@@ -69,15 +81,19 @@ function connectKeyboard() {
 
 function connectMouse() {
   canvas.addEventListener('mousedown', (event) => {
-    if (event.button !== LEFT_BUTTON || !isActivePhase()) return;
+    if (event.button !== LEFT_BUTTON || !canPause()) return;
     if (!isPointerLocked()) lockPointer();
+    if (game.phase === GamePhase.CUTSCENE) {
+      skipCutscene();
+      return;
+    }
     mouse.isFiring = true;
   });
   addEventListener('mouseup', (event) => {
     if (event.button === LEFT_BUTTON) mouse.isFiring = false;
   });
   addEventListener('mousemove', (event) => {
-    if (!isPointerLocked()) return;
+    if (!isPointerLocked() || !isActivePhase()) return;
     view.yaw -= event.movementX * MOUSE_SENSITIVITY;
     view.pitch -= event.movementY * MOUSE_SENSITIVITY;
   });
@@ -95,7 +111,7 @@ function pauseWhenPointerIsReleased() {
   let wasLocked = false;
   document.addEventListener('pointerlockchange', () => {
     const isLocked = isPointerLocked();
-    if (wasLocked && !isLocked && isActivePhase()) pause();
+    if (wasLocked && !isLocked && canPause()) pause();
     wasLocked = isLocked;
   });
 }

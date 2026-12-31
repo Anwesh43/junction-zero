@@ -112,9 +112,14 @@ flowchart LR
 ```mermaid
 stateDiagram-v2
   [*] --> MENU
-  MENU --> PLAYING: Start
+  MENU --> CUTSCENE: Start
+  CUTSCENE --> PLAYING: ends or is skipped
+  PLAYING --> CUTSCENE: the giant arrives
+  CUTSCENE --> PAUSED: Esc or P
+  PAUSED --> CUTSCENE: Resume
   PLAYING --> INTERMISSION: all zombies dead
   INTERMISSION --> PLAYING: 7 seconds later
+  INTERMISSION --> CUTSCENE: the next level has a new villain
   PLAYING --> PAUSED: Esc or P
   INTERMISSION --> PAUSED: Esc or P
   PAUSED --> PLAYING: Resume
@@ -242,6 +247,10 @@ The game has its own small collision code instead of a physics engine. Every sol
 | `spawnPoints.js` | the three road ends |
 | `newGame.js` | resets everything and starts level 1 |
 | `gameOver.js` | saves the best result and shows the end screen |
+
+### `cutscenes/`
+
+`scenes.js` describes each scene as data: camera shots, spoken lines, sounds and zombies that act in it. `cutscenePlayer.js` plays them and calls the rest of the game when they are over. `ui/cinema.js` shows the black bars, subtitles and names, and `audio/voiceLines.js` plays the voices with a radio or echo effect. While a scene plays, `game.phase` is `CUTSCENE` and the level stands still. Each scene plays once per visit; the level that needs it asks for it in `startLevel()` (`game/levels.js`), the giant's in `game/zombieSpawner.js`.
 
 ### `effects/`: visual effects
 
@@ -373,6 +382,8 @@ New to three.js? Read [Fundamentals](https://threejs.org/manual/#en/fundamentals
 | add a key | `keyActions` in `input/controls.js` |
 
 **To add a weapon,** give it an entry in `WEAPONS` and `WEAPON_SLOTS` (`weapons/weaponCatalog.js`), a length in `GUN_LENGTHS` and a model, length and grip in `GUN_MODELS` (`weapons/gunModel.js`), a file in `MODEL_FILES` (`assets/modelLoader.js`), a volume in `GUNSHOT_VOLUMES` (`audio/soundEffects.js`), sound files in `assets/sfx/` with their number in `TAKES` (`audio/soundSamples.js`), and a level in `WEAPON_UNLOCKS` (`game/levels.js`).
+
+**To add a cutscene for a new villain,** put its voice in `assets/voice/` and in `VOICES` (`audio/voiceLines.js`) and add a scene with the zombie's type as its key to `SCENES` (`cutscenes/scenes.js`). It plays when `NEWCOMER_AT_LEVEL` (`zombies/zombieTypes.js`) names that type.
 
 **To add an item,** give it a colour in `pickupTypes.js`, a shape in `pickupModels.js` and a reward in `pickupRewards.js`, then drop it from `game/levels.js` or `zombies/zombieDamage.js`.
 

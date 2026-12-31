@@ -4,6 +4,7 @@
 /** The phases of a play session. Exactly one is active: see `game.phase`. */
 export const GamePhase = Object.freeze({
   MENU: 'menu',
+  CUTSCENE: 'cutscene',
   PLAYING: 'playing',
   INTERMISSION: 'intermission', // the break between two levels
   PAUSED: 'paused',

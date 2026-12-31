@@ -5,9 +5,11 @@
 import * as THREE from 'three';
 import { loadModels } from './assets/modelLoader.js';
 import { loadSoundSamples } from './audio/soundSamples.js';
+import { loadVoiceLines } from './audio/voiceLines.js';
 import { updateDeathCamera, updateFollowCamera, updateMenuCamera } from './camera/cameraController.js';
 import { byId } from './core/dom.js';
 import { camera, renderer, scene } from './core/renderer.js';
+import { updateCutscene } from './cutscenes/cutscenePlayer.js';
 import { updateEffects } from './effects/updateEffects.js';
 import { startLevel, updateIntermission } from './game/levels.js';
 import { updateSpawning } from './game/zombieSpawner.js';
@@ -38,6 +40,7 @@ async function prepareStartButton() {
   const startButton = byId('startBtn');
   startButton.disabled = true;
   loadSoundSamples();
+  loadVoiceLines();
   await loadModels((progress) => {
     startButton.textContent = `LOADING ${Math.round(progress * 100)}%`;
   });
@@ -68,6 +71,7 @@ function updateGameplay(dt) {
     updateIntermission(dt);
   }
   updateSpawning(dt);
+  if (game.phase === GamePhase.CUTSCENE) return; // a scene has just begun
   updateZombies(dt);
   updatePickups(dt);
 }
@@ -81,7 +85,7 @@ function updateCamera(dt) {
 function updateInterface(dt) {
   updateCombatFeedback(dt);
   updateBanner(dt);
-  if (game.phase === GamePhase.MENU || game.phase === GamePhase.DEAD) return;
+  if (game.phase === GamePhase.MENU || game.phase === GamePhase.DEAD || game.phase === GamePhase.CUTSCENE) return;
   updateStatusPanels();
   drawRadar();
 }
@@ -91,8 +95,12 @@ function runFrame() {
   const dt = getFrameSeconds();
   if (game.phase !== GamePhase.PAUSED) {
     game.time += dt;
-    if (game.phase !== GamePhase.MENU) updateGameplay(dt);
-    updateCamera(dt);
+    if (game.phase === GamePhase.CUTSCENE) {
+      updateCutscene(dt);
+    } else {
+      if (game.phase !== GamePhase.MENU) updateGameplay(dt);
+      if (game.phase !== GamePhase.CUTSCENE) updateCamera(dt);
+    }
     updateEffects(dt);
     updateInterface(dt);
   }

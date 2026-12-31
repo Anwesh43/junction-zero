@@ -1,4 +1,5 @@
 // Sends in the zombies of a level, one at a time, until all have arrived and been killed.
+import { playCutscenes } from '../cutscenes/cutscenePlayer.js';
 import { pickRandom, randomBetween } from '../core/math.js';
 import { countLivingZombies } from '../state/entities.js';
 import { game, GamePhase } from '../state/gameState.js';
@@ -63,11 +64,13 @@ export function updateSpawning(dt) {
   const livingCount = countLivingZombies();
   const maxLiving = Math.min(MOST_ZOMBIES_AT_ONCE, 9 + game.level * 3);
 
-  if (!game.giantHandled && game.time - game.levelStartTime > GIANT_ARRIVES_AFTER) sendGiant();
+  if (!game.giantHandled && game.time - game.levelStartTime > GIANT_ARRIVES_AFTER) {
+    playCutscenes(['giant'], sendGiant);
+    return;
+  }
 
   game.spawnTimer -= dt;
   if (game.zombiesToSpawn > 0 && game.spawnTimer <= 0 && livingCount < maxLiving) sendNextZombie();
 
-  // livingCount was taken before spawning, so a giant that has just arrived is not in it.
   if (game.zombiesToSpawn === 0 && livingCount === 0 && game.giantHandled) completeLevel();
 }

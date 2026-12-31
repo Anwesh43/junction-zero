@@ -43,6 +43,11 @@ export const soundEffects = {
   zombieGroan: (position, depth) => playAt('groan', position, { volume: 0.4, pitch: 1 / depth, pitchRange: 0.14 }),
   zombieDeath: (position, depth) => playAt('zombie_death', position, { volume: 0.55, pitch: 1 / depth, pitchRange: 0.12 }),
 
+  /** In a cutscene: close by, wherever the player is. */
+  sceneGroan: (depth) => playSample('groan', { volume: 0.45, pitch: 1 / depth }),
+  /** Footstep of something huge: a bullet impact, played very low. */
+  heavyStep: (volume) => playSample('impact', { volume, pitch: 0.28 }),
+
   playerHurt: () => playSample('hurt', { volume: 0.6 }),
   playerDeath: () => playSample('player_death', { volume: 0.8, pitchRange: 0 }),
   /** Also used for jumping. */
