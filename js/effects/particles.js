@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { randomBetween } from '../core/math.js';
 import { scene } from '../core/renderer.js';
+import { dotTexture } from '../graphics/decalTextures.js';
 
 const MAX_PARTICLES = 900;
 const HIDDEN_Y = -999; // unused particles are parked far below the ground
@@ -26,7 +27,7 @@ geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 const points = new THREE.Points(
   geometry,
-  new THREE.PointsMaterial({ size: 0.13, vertexColors: true, transparent: true, depthWrite: false }),
+  new THREE.PointsMaterial({ size: 0.13, map: dotTexture, vertexColors: true, transparent: true, depthWrite: false }),
 );
 points.frustumCulled = false; // particles move all the time, so their bounds are never right
 scene.add(points);

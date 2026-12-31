@@ -1,4 +1,6 @@
-// The sky is a huge sphere seen from the inside, coloured per vertex, with a sun disc on it.
+// The sky is a huge sphere seen from the inside, coloured per vertex, with a sun disc and a
+// photo of clouds on it.
+//   TextureLoader  https://threejs.org/docs/pages/TextureLoader.html
 //   SphereGeometry https://threejs.org/docs/pages/SphereGeometry.html
 //   BufferGeometry https://threejs.org/docs/pages/BufferGeometry.html
 import * as THREE from 'three';
@@ -45,7 +47,43 @@ function createSunDisc() {
   return disc;
 }
 
+/** How visible the clouds are at a height from 0 (horizon) to 1 (overhead). */
+function cloudOpacityAt(height) {
+  const aboveHaze = THREE.MathUtils.smoothstep(height, 0.02, 0.22); // melt into the haze below
+  const belowTop = 1 - THREE.MathUtils.smoothstep(height, 0.8, 0.97); // hide the pinched picture overhead
+  return aboveHaze * belowTop;
+}
+
+/** The upper half of a slightly smaller sphere with the photo on it. Until it loads, the plain sky shows. */
+function createCloudDome() {
+  const geometry = new THREE.SphereGeometry(SKY_RADIUS * 0.98, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2);
+  const positions = geometry.attributes.position;
+  const colors = [];
+  for (let i = 0; i < positions.count; i++) {
+    colors.push(1, 1, 1, cloudOpacityAt(positions.getY(i) / (SKY_RADIUS * 0.98))); // red, green, blue, opacity
+  }
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
+
+  const material = new THREE.MeshBasicMaterial({
+    vertexColors: true, transparent: true, side: THREE.BackSide, fog: false, depthWrite: false,
+  });
+  const dome = new THREE.Mesh(geometry, material);
+  dome.renderOrder = -9;
+  dome.visible = false;
+  new THREE.TextureLoader().load('assets/Sky.jpg', (texture) => {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    // Twice round the horizon, the second time mirrored, so that there is no seam.
+    texture.wrapS = THREE.MirroredRepeatWrapping;
+    texture.repeat.x = 2;
+    material.map = texture;
+    material.needsUpdate = true;
+    dome.visible = true;
+  });
+  return dome;
+}
+
 const sky = createSkyDome();
+sky.add(createCloudDome());
 sky.add(createSunDisc());
 scene.add(sky);
 

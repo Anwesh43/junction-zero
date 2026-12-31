@@ -1,10 +1,11 @@
-// The player's 3D model and the gun in their hands. A box figure is shown until the animated
+// The player's 3D model and the gun in their hands. The legs and the upper body are animated
+// separately: the legs run in the direction of travel while the upper body keeps aiming. A box figure is shown until the animated
 // hero model has loaded, and stays if that model fails to load.
 //   Euler ('YXZ' order)          https://threejs.org/docs/pages/Euler.html
 //   Object3D.getWorldPosition    https://threejs.org/docs/pages/Object3D.html
 import * as THREE from 'three';
 import { createAnimatedRig } from '../assets/animatedRig.js';
-import { vec3 } from '../core/math.js';
+import { clamp, smoothingFactor, vec3 } from '../core/math.js';
 import { scene } from '../core/renderer.js';
 import { createBoxFigure, enableShadowCasting } from '../graphics/boxFigure.js';
 import { matteMaterial } from '../graphics/materials.js';
@@ -14,12 +15,30 @@ import { createGun } from '../weapons/gunModel.js';
 import { WEAPONS } from '../weapons/weaponCatalog.js';
 
 const PLAYER_HEIGHT = 1.8;
+const WRIST_TO_PALM = 0.09;
 const LEFT_ARM_PITCH = -1.35;
+
+// Metres per second that the feet cover in each clip at normal playback speed.
+const WALK_CLIP_SPEED = 1.45;
+const RUN_CLIP_SPEED = 5.07;
+const RUN_ABOVE_SPEED = 2.6;
+const MIN_MOVING_SPEED = 0.4;
+const LEG_TURN_RATE = 14;
+// The aiming stance stands sideways, turned to the right. The legs can turn this far to either
+// side of it; for directions beyond that they step backwards instead.
+const LEG_COMFORT_ANGLE = -0.35;
+const LEG_MAX_TWIST = 1.66;
+const SPRINT_LEAN = 0.2;
+
 const HALF_TURN = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
 
 const figure = createPlayerFigure();
 let rig = null; // set once the hero model has loaded
 let handBone = null;
+let spineBone = null;
+let aimingSpine = null; // rotation of the spine in the aiming stance, relative to the figure
+let legAngle = 0; // direction of the legs relative to the view; positive is left
+let torsoLean = 0;
 let gun = null;
 
 function createPlayerFigure() {
@@ -59,7 +78,14 @@ export function upgradePlayerModel() {
   figure.body.visible = false;
   figure.root.add(rig.root);
   handBone = rig.model.getObjectByName('mixamorigRightHand');
-  rig.play('Idle_Gun', 0);
+  spineBone = rig.model.getObjectByName('mixamorigSpine');
+  // 'Aim' only moves the upper body and the other clips only the legs, so they play side by side.
+  rig.actions.Aim.play();
+  rig.play('Idle', 0);
+  rig.mixer.update(0);
+  figure.root.updateMatrixWorld(true);
+  aimingSpine = figure.root.getWorldQuaternion(new THREE.Quaternion()).invert()
+    .multiply(spineBone.getWorldQuaternion(new THREE.Quaternion()));
   equipGunModel();
 }
 
@@ -71,37 +97,85 @@ export function placePlayerModel() {
   figure.root.rotation.y = view.yaw + Math.PI; // the model faces +z, the camera looks along -z
 }
 
-/** Animates the model for the current speed. */
-export function animatePlayerModel(dt, speed, isSprinting) {
+/**
+ * Animates the model for the distance it really moved, so the feet also stop at a wall.
+ * @param {THREE.Vector3} movement horizontal metres per second
+ */
+export function animatePlayerModel(dt, movement, isSprinting) {
   if (rig) {
-    animateRig(dt, speed, isSprinting);
+    animateLegs(dt, movement);
+    rig.mixer.update(dt);
+    holdTorsoSteady(dt, isSprinting);
     holdGunInHand();
   } else {
-    animateBoxFigure(speed, isSprinting);
+    animateBoxFigure(movement.length(), isSprinting);
   }
 }
 
-function animateRig(dt, speed, isSprinting) {
-  const isMoving = speed >= 0.6;
-  let clipName = 'Idle_Gun';
-  if (!player.isGrounded) clipName = 'Jump_Idle';
-  else if (isMoving) clipName = isSprinting ? 'Run_Gun' : 'Walk_Gun';
-  rig.play(clipName, 0.18);
+/** Shortest way round from one angle to another. */
+const angleBetween = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
-  if (player.isGrounded && isMoving) {
-    // Match the playback speed to the walking speed, so the feet do not slide.
-    rig.currentAction.timeScale = isSprinting ? 1.1 : Math.max(0.8, speed / 4);
+/** Picks a clip and plays it at the speed, and in the direction, in which the player moves. */
+function animateLegs(dt, movement) {
+  const speed = movement.length();
+  const isMoving = speed > MIN_MOVING_SPEED;
+  let targetAngle = 0;
+  let stepDirection = 1;
+  if (isMoving) {
+    targetAngle = angleBetween(figure.root.rotation.y, Math.atan2(movement.x, movement.z));
+    if (Math.abs(angleBetween(LEG_COMFORT_ANGLE, targetAngle)) > LEG_MAX_TWIST) {
+      targetAngle = angleBetween(Math.PI, targetAngle);
+      stepDirection = -1;
+    }
   }
-  rig.mixer.update(dt);
+  legAngle += angleBetween(legAngle, targetAngle) * smoothingFactor(LEG_TURN_RATE, dt);
+  rig.root.rotation.y = legAngle;
+
+  if (!player.isGrounded) {
+    rig.play('Jump', 0.12);
+  } else if (!isMoving) {
+    rig.play('Idle', 0.18);
+  } else {
+    const isRunning = speed > RUN_ABOVE_SPEED;
+    rig.play(isRunning ? 'Run' : 'Walk', 0.15);
+    // Feet that move backwards as fast as the body moves forwards stand still on the road.
+    const clipSpeed = isRunning ? RUN_CLIP_SPEED : WALK_CLIP_SPEED;
+    rig.currentAction.timeScale = stepDirection * clamp(speed / clipSpeed, 0.4, 2);
+  }
+}
+
+/** Turns the spine back to the aiming stance, whatever the hips below it are doing. */
+function holdTorsoSteady(dt, isSprinting) {
+  const { currentAction } = rig;
+  const isStepping = currentAction === rig.actions.Run || currentAction === rig.actions.Walk;
+  const stepPhase = isStepping ? (currentAction.time / currentAction.getClip().duration) * Math.PI * 2 : 0;
+  const breath = Math.sin(performance.now() / 700) * 0.012;
+  torsoLean += ((isSprinting ? SPRINT_LEAN : isStepping ? 0.06 : 0) - torsoLean) * smoothingFactor(8, dt);
+
+  const sway = new THREE.Quaternion().setFromEuler(
+    new THREE.Euler(
+      torsoLean + breath + (isStepping ? Math.sin(stepPhase * 2) * 0.025 : 0), // two steps per cycle
+      isStepping ? Math.sin(stepPhase) * 0.06 : 0,
+      isStepping ? Math.cos(stepPhase) * 0.03 : 0,
+    ),
+  );
+  const hips = spineBone.parent;
+  figure.root.updateMatrixWorld(true);
+  spineBone.quaternion
+    .copy(hips.getWorldQuaternion(new THREE.Quaternion()).invert())
+    .multiply(figure.root.getWorldQuaternion(new THREE.Quaternion()))
+    .multiply(sway)
+    .multiply(aimingSpine);
 }
 
 /** The gun sits in the hand but always points where the camera aims. */
 function holdGunInHand() {
   if (!handBone || !gun) return;
   figure.root.updateMatrixWorld(true);
-  handBone.getWorldPosition(gun.position);
+  // The bone starts at the wrist and points along its own +y axis, towards the fingers.
+  const palmDirection = vec3(0, 1, 0).applyQuaternion(handBone.getWorldQuaternion(new THREE.Quaternion()));
+  handBone.getWorldPosition(gun.position).addScaledVector(palmDirection, WRIST_TO_PALM);
   gun.quaternion.setFromEuler(new THREE.Euler(view.pitch, view.yaw, 0, 'YXZ')).multiply(HALF_TURN);
-  gun.translateZ(0.05);
 }
 
 function animateBoxFigure(speed, isSprinting) {

@@ -58,8 +58,6 @@ export const materials = {
   metal: matteMaterial(0x3a3c3f, { metalness: 0.5, roughness: 0.6 }),
   rust: matteMaterial(0x6b3a22, { roughness: 1 }),
   bark: matteMaterial(0x4a3a2c),
-  leaves: matteMaterial(0x56603a, { flatShading: true }),
-  deadLeaves: matteMaterial(0x6e5a36, { flatShading: true }),
   sandbag: matteMaterial(0x8f7a55),
   roadBlock: matteMaterial(0xc9c3b6),
 };

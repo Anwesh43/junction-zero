@@ -1,14 +1,14 @@
 // Puts the whole junction together. Each step lives in its own file.
 import { buildBuildings } from './buildings.js';
 import { buildBunting } from './bunting.js';
-import { buildDebris } from './debris.js';
+import { buildDebris, upgradeRubble } from './debris.js';
 import { buildFires } from './fires.js';
 import { buildGround } from './ground.js';
-import { buildMetroViaduct } from './metroViaduct.js';
+import { buildMetroViaduct, upgradeMetroViaduct } from './metroViaduct.js';
 import { buildSouthBarricade } from './southBarricade.js';
 import { buildStreetPoles } from './streetPoles.js';
 import { scatterStreetProps } from './streetProps.js';
-import { buildTrees } from './trees.js';
+import { buildTrees, upgradeTrees } from './trees.js';
 import { buildAbandonedVehicles, upgradeVehicles } from './vehicles.js';
 
 /**
@@ -29,8 +29,11 @@ export function buildWorld() {
   buildFires();
 }
 
-/** Adds the details that need glTF models. Call once loadModels() has finished. */
+/** Swaps simple shapes for glTF models and adds the details that only exist as models. Call once loadModels() has finished. */
 export function addLoadedModelsToWorld() {
   upgradeVehicles();
+  upgradeMetroViaduct();
+  upgradeTrees();
+  upgradeRubble();
   scatterStreetProps();
 }

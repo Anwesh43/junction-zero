@@ -151,3 +151,13 @@ export const shutterTexture = createCanvasTexture(512, 256, (ctx, w, h) => {
     ctx.restore();
   }
 });
+
+/** Scorched, rusting paint of an oil drum. Darker towards the top, where the fire is. */
+export const rustyMetalTexture = createCanvasTexture(512, 256, (ctx, w, h) => {
+  fillBackground(ctx, w, h, '#5d3a26');
+  drawStains(ctx, w, h, 40, 'rgba(140,72,30,.5)', 60);
+  drawStains(ctx, w, h, 30, 'rgba(38,24,18,.6)', 50);
+  drawStains(ctx, w, h, 9, 'rgba(52,84,92,.55)', 45); // what is left of the blue paint
+  drawSpeckles(ctx, w, h, 5000, ['#3a2418', '#8a4c26', '#a8622f', '#2a1a14']);
+  drawDripStreaks(ctx, w, h, 50, '18,12,10', 0.75, [3, 16], [60, 220]);
+});

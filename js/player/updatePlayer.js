@@ -1,5 +1,5 @@
 // Everything the player does in one frame, in order: look, move, heal, shoot, animate.
-import { clamp } from '../core/math.js';
+import { clamp, vec3 } from '../core/math.js';
 import { view } from '../state/gameState.js';
 import { heldKeys, keyAxis, mouse } from '../state/inputState.js';
 import { player } from '../state/playerState.js';
@@ -40,12 +40,15 @@ function updateWeapon(dt) {
 
 export function updatePlayer(dt) {
   updateLook(dt);
+  const previousPosition = player.position.clone();
   const isSprinting = updatePlayerMovement(dt);
   updateSelfHealing(dt);
   updateWeapon(dt);
 
-  const speed = player.velocity.length();
-  player.walkCycle += dt * speed * 1.6;
+  // Measured instead of taken from player.velocity, which stays high when a wall is in the way.
+  const moved = player.position.clone().sub(previousPosition);
+  const movement = vec3(moved.x, 0, moved.z).divideScalar(Math.max(dt, 1e-4));
+  player.walkCycle += dt * movement.length() * 1.6;
   placePlayerModel();
-  animatePlayerModel(dt, speed, isSprinting);
+  animatePlayerModel(dt, movement, isSprinting);
 }

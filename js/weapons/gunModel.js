@@ -2,12 +2,24 @@
 // Guns point along their own +z axis.
 //   Object3D https://threejs.org/docs/pages/Object3D.html
 import * as THREE from 'three';
-import { createStaticProp, measureHeight, tintProp } from '../assets/staticProp.js';
+import { createStaticProp, measureHeight } from '../assets/staticProp.js';
 import { enableShadowCasting } from '../graphics/boxFigure.js';
 import { matteMaterial } from '../graphics/materials.js';
 
+/** Lengths of the simple guns, in metres. */
 const GUN_LENGTHS = { pistol: 0.35, smg: 0.6, shotgun: 0.95, rifle: 0.9, lmg: 1.05 };
-const LMG_TINT = 0x6b7a3a;
+
+/**
+ * The glTF guns. `grip` is where the hand holds the gun and `muzzleUp` is the height of the
+ * barrel. Both are measured from the middle of the model, as a fraction of the gun's length.
+ */
+const GUN_MODELS = {
+  pistol: { length: 0.32, grip: { along: -0.33, up: -0.08 }, muzzleUp: 0.25 },
+  smg: { length: 0.66, grip: { along: -0.09, up: -0.07 }, muzzleUp: 0.11 },
+  shotgun: { length: 1.0, grip: { along: -0.2, up: 0.02 }, muzzleUp: 0.08 },
+  rifle: { length: 0.95, grip: { along: -0.18, up: -0.06 }, muzzleUp: 0.055 },
+  lmg: { length: 1.15, grip: { along: -0.2, up: -0.06 }, muzzleUp: 0.04 },
+};
 
 const gunMetal = matteMaterial(0x262626, { metalness: 0.6, roughness: 0.45 });
 const gunWood = matteMaterial(0x5a3a22);
@@ -21,23 +33,16 @@ function attachMuzzle(gun, y, z) {
   gun.userData.muzzle = muzzle;
 }
 
-function createKitGun(weaponId, length) {
-  // The kit has no LMG, so it is a longer, olive-tinted rifle.
-  const isLmg = weaponId === 'lmg';
-  const isRifleModel = isLmg || weaponId === 'rifle';
-  const model = createStaticProp(isRifleModel ? 'rifle' : weaponId, {
-    length: length * 1.15,
-    axis: 'z',
-    flip: isRifleModel, // its muzzle is at the other end than in the kit models
-  });
+/** The loaded model, moved so that the hand's position is at its grip. */
+function createModelGun(weaponId) {
+  const { length, grip, muzzleUp } = GUN_MODELS[weaponId];
+  const model = createStaticProp(weaponId, { length, axis: 'z', flip: true }); // the models point along -z
   if (!model) return null;
-  if (isLmg) tintProp(model, LMG_TINT);
 
   const gun = new THREE.Group();
-  const height = measureHeight(model);
-  model.position.y = -height * 0.45; // puts the grip, not the underside, in the hand
+  model.position.set(0, -measureHeight(model) / 2 - grip.up * length, -grip.along * length);
   gun.add(model);
-  attachMuzzle(gun, height * 0.2, length * 0.6);
+  attachMuzzle(gun, (muzzleUp - grip.up) * length, (0.5 - grip.along) * length);
   return gun;
 }
 
@@ -70,5 +75,5 @@ function createBoxGun(weaponId, length) {
 /** Creates a gun. Its muzzle marker is available as `gun.userData.muzzle`. */
 export function createGun(weaponId) {
   const length = GUN_LENGTHS[weaponId];
-  return createKitGun(weaponId, length) ?? createBoxGun(weaponId, length);
+  return createModelGun(weaponId) ?? createBoxGun(weaponId, length);
 }

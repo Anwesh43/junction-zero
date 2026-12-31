@@ -83,10 +83,10 @@ Two rules keep this easy to follow:
 1. **Imports run.** Importing `core/renderer.js` creates the renderer, scene and camera. The effects modules create their pools of reusable objects.
 2. **`buildWorld()`** builds the junction from simple shapes. This needs no downloads.
 3. **`connectControls()`** attaches the keyboard, mouse and button listeners.
-4. **`prepareStartButton()`** loads the glTF models in the background and shows the progress on the button. Once they are in, box cars become real cars, street props appear and the player gets the animated model.
+4. **`prepareStartButton()`** loads the glTF models in the background and shows the progress on the button. Once they are in, `addLoadedModelsToWorld()` swaps the box cars, trees, rocks and metro bridge for real models and adds the street props, and the player gets the animated model.
 5. **`renderer.setAnimationLoop(runFrame)`** starts the frame loop. The menu is already moving while the models load.
 
-If a model fails to load, the game still works. `createAnimatedRig()` and `createStaticProp()` return `null`, and the caller uses a figure, gun or car made of boxes. Street props are left out.
+If a model fails to load, the game still works. `createAnimatedRig()` and `createStaticProp()` return `null`, and the caller keeps or builds a version made of simple shapes. Street props are left out.
 
 ## The frame loop
 
@@ -147,7 +147,7 @@ Timers count down in seconds: `player.reloadTimer = 1.5` means "reloading for an
 |---|---|
 | `renderer.js` | the renderer, scene and camera, plus fog and window resizing |
 | `lighting.js` | ambient light, and the sun with its shadow |
-| `sky.js` | the sky dome and sun disc |
+| `sky.js` | the sky dome, sun disc and cloud photo (`assets/Sky.jpg`) |
 | `constants.js` | level dimensions such as road width |
 | `math.js` | random numbers, `clamp`, `lerp`, `vec3`, and the seeded random used for the layout |
 | `ringPool.js` | a fixed set of objects that are reused in turn |
@@ -163,23 +163,25 @@ See [Shared state](#shared-state).
 |---|---|
 | `modelLoader.js` | the list of model files, and loading them |
 | `animatedRig.js` | animated copies of a character, each with its own skeleton |
-| `staticProp.js` | resized, centred copies of cars, guns and street props |
+| `staticProp.js` | resized, centred copies of cars, guns, trees and street props |
 
 ### `graphics/`: textures and materials
 
 | File | Purpose |
 |---|---|
 | `canvasTexture.js` | turns a canvas drawing into a texture; shared brushes for stains, cracks and dirt |
-| `surfaceTextures.js` | road, walkway, building fronts, shutters |
+| `surfaceTextures.js` | road, walkway, building fronts, shutters, rusty barrels |
 | `signTextures.js` | billboard, shop sign, direction sign, emergency screen |
-| `decalTextures.js` | road paint, blood and smoke, with transparent backgrounds |
+| `decalTextures.js` | road paint, blood, smoke and sparks, with transparent backgrounds |
+| `flameMaterial.js` | the shader that draws moving flames |
+| `foliageMaterial.js` | blossom and leaf clusters that face the camera, sway and are shaded like one round crown |
 | `materials.js` | the shared material library |
 | `boxUv.js` | keeps textures at the same real size on boxes of any size |
 | `boxFigure.js` | the fallback person made of boxes |
 
 ### `world/`: the junction
 
-`buildWorld.js` calls one build function per file: `ground.js`, `buildings.js`, `metroViaduct.js`, `vehicles.js`, `southBarricade.js`, `trees.js`, `streetPoles.js`, `bunting.js`, `debris.js` and `fires.js`. `streetProps.js` runs after the models have loaded. `worldGroup.js` has the helpers `addMesh`, `addBox` and `addGroup`, and `hangingCurve.js` shapes the cables and bunting.
+`buildWorld.js` calls one build function per file: `ground.js`, `buildings.js`, `metroViaduct.js`, `vehicles.js`, `southBarricade.js`, `trees.js`, `streetPoles.js`, `bunting.js`, `debris.js` and `fires.js`. `streetProps.js` runs after the models have loaded, and so do the `upgrade...()` functions in `vehicles.js`, `metroViaduct.js`, `trees.js` and `debris.js`, which replace simple shapes by models. `treeBranches.js` grows the branches of the trees. `worldGroup.js` has the helpers `addMesh`, `addBox` and `addGroup`, and `hangingCurve.js` shapes the cables and bunting.
 
 ### `physics/`: collisions
 
@@ -197,7 +199,7 @@ The game has its own small collision code instead of a physics engine. Every sol
 |---|---|
 | `updatePlayer.js` | one frame of the player: look, move, heal, shoot, animate |
 | `playerMovement.js` | walking, sprinting, dashing, jumping, stamina |
-| `playerModel.js` | the 3D model, its animation and the gun in its hand |
+| `playerModel.js` | the 3D model, its animation and the gun in its hand. The legs (clips `Idle`, `Walk`, `Run`, `Jump`) follow the real movement, while the upper body (`Aim`) keeps aiming. If you replace a clip, measure its speed again for `WALK_CLIP_SPEED` and `RUN_CLIP_SPEED`, or the feet will slide |
 | `playerDamage.js` | being hit |
 
 ### `zombies/`
@@ -243,7 +245,7 @@ The game has its own small collision code instead of a physics engine. Every sol
 
 ### `effects/`: visual effects
 
-`updateEffects.js` runs them all: `particles.js` (sparks, blood, dust), `fallingAsh.js`, `smoke.js`, `tracers.js` (bullet trails) and `fireEffects.js` (flickering). `bloodDecals.js` and `muzzleFlash.js` need no update of their own.
+`updateEffects.js` runs them all: `particles.js` (sparks, blood, dust), `fallingAsh.js`, `smoke.js`, `tracers.js` (bullet trails) and `fireEffects.js` (moving flames, flickering light, embers and smoke of the fires). `bloodDecals.js` and `muzzleFlash.js` need no update of their own.
 
 Effects never add new meshes during play. They reuse a fixed number, through `core/ringPool.js` or arrays of a fixed size.
 
@@ -297,7 +299,7 @@ New to three.js? Read [Fundamentals](https://threejs.org/manual/#en/fundamentals
 | Mesh | a shape plus a material: almost everything you see | `world/worldGroup.js` | [Mesh](https://threejs.org/docs/pages/Mesh.html) |
 | Object3D and Group | objects have parents, and children move along with them: wheels with a car, hands with an arm | `world/vehicles.js`, `graphics/boxFigure.js` | [Object3D](https://threejs.org/docs/pages/Object3D.html), [Group](https://threejs.org/docs/pages/Group.html), [Scene graph](https://threejs.org/manual/#en/scenegraph) |
 | World position | where a child really is, such as the gun's muzzle or the hand bone | `player/playerModel.js` | [Object3D.getWorldPosition](https://threejs.org/docs/pages/Object3D.html#getWorldPosition) |
-| InstancedMesh | draws 420 rocks in a single call | `world/debris.js`, `world/southBarricade.js` | [InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) |
+| InstancedMesh | draws 420 rocks in a single call, or all the leaves of a tree | `world/debris.js`, `world/trees.js`, `world/southBarricade.js` | [InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) |
 | Line | cables and bunting strings | `world/hangingCurve.js` | [Line](https://threejs.org/docs/pages/Line.html), [LineBasicMaterial](https://threejs.org/docs/pages/LineBasicMaterial.html) |
 | Points | sparks, blood and ash: thousands of dots in one object | `effects/particles.js`, `effects/fallingAsh.js` | [Points](https://threejs.org/docs/pages/Points.html), [PointsMaterial](https://threejs.org/docs/pages/PointsMaterial.html) |
 | Sprite | smoke: a flat picture that always faces the camera | `effects/smoke.js` | [Sprite](https://threejs.org/docs/pages/Sprite.html), [SpriteMaterial](https://threejs.org/docs/pages/SpriteMaterial.html) |
@@ -317,9 +319,9 @@ New to three.js? Read [Fundamentals](https://threejs.org/manual/#en/fundamentals
 | Concept | What it does here | Used in | Docs |
 |---|---|---|---|
 | Lit material | most surfaces; `roughness` and `metalness` set the look | `graphics/materials.js` | [MeshStandardMaterial](https://threejs.org/docs/pages/MeshStandardMaterial.html), [Materials](https://threejs.org/manual/#en/materials) |
-| Unlit material | things that glow: flames, tracers, light beams | `world/fires.js`, `effects/tracers.js` | [MeshBasicMaterial](https://threejs.org/docs/pages/MeshBasicMaterial.html) |
+| Unlit material | things that glow: tracers, light beams | `effects/tracers.js`, `pickups/pickupFactory.js` | [MeshBasicMaterial](https://threejs.org/docs/pages/MeshBasicMaterial.html) |
 | Emissive colour | the white flash when a zombie is hit | `zombies/zombieAnimation.js` | [MeshStandardMaterial.emissive](https://threejs.org/docs/pages/MeshStandardMaterial.html#emissive) |
-| Transparency and blending | additive blending makes overlapping glows brighter | `world/fires.js`, `pickups/pickupFactory.js` | [Material.blending](https://threejs.org/docs/pages/Material.html#blending), [Transparency](https://threejs.org/manual/#en/transparency) |
+| Transparency and blending | additive blending makes overlapping glows brighter | `graphics/flameMaterial.js`, `pickups/pickupFactory.js` | [Material.blending](https://threejs.org/docs/pages/Material.html#blending), [Transparency](https://threejs.org/manual/#en/transparency) |
 | Polygon offset | stops road paint from flickering against the road | `world/ground.js`, `effects/bloodDecals.js` | [Material.polygonOffset](https://threejs.org/docs/pages/Material.html#polygonOffset) |
 | Canvas texture | all surfaces and signs are drawn in code | `graphics/canvasTexture.js` | [CanvasTexture](https://threejs.org/docs/pages/CanvasTexture.html), [Canvas textures](https://threejs.org/manual/#en/canvas-textures) |
 | UVs and repeating | the same window size on every building | `graphics/boxUv.js` | [Texture](https://threejs.org/docs/pages/Texture.html), [Textures](https://threejs.org/manual/#en/textures) |
@@ -364,13 +366,13 @@ New to three.js? Read [Fundamentals](https://threejs.org/manual/#en/fundamentals
 | change what an item gives | `rewards` in `pickups/pickupRewards.js` |
 | change how often zombies drop items | the constants at the top of `zombies/zombieDamage.js` |
 | change player speed, jump or dash | the constants at the top of `player/playerMovement.js` |
-| add a building or a tree | `BUILDINGS` in `world/buildings.js`, `TREES` in `world/trees.js` |
+| add a building or a tree | `BUILDINGS` in `world/buildings.js`, `TREES` in `world/trees.js` (pink trumpet trees and gulmohars; their colours are in `SPECIES`) |
 | add a car | `buildAbandonedVehicles()` in `world/vehicles.js` |
 | use another character model | `MODEL_FILES` in `assets/modelLoader.js`; if its clips have other names, also the `play()` calls in `playerModel.js`, `zombieFactory.js` and `zombieAnimation.js` |
 | make the haze thicker | `HAZE_START` and `HAZE_END` in `core/renderer.js` |
 | add a key | `keyActions` in `input/controls.js` |
 
-**To add a weapon,** give it an entry in `WEAPONS` and `WEAPON_SLOTS` (`weapons/weaponCatalog.js`), a length in `GUN_LENGTHS` (`weapons/gunModel.js`), a sound in `GUNSHOTS` (`audio/soundEffects.js`), and a level in `WEAPON_UNLOCKS` (`game/levels.js`).
+**To add a weapon,** give it an entry in `WEAPONS` and `WEAPON_SLOTS` (`weapons/weaponCatalog.js`), a length in `GUN_LENGTHS` and a model, length and grip in `GUN_MODELS` (`weapons/gunModel.js`), a file in `MODEL_FILES` (`assets/modelLoader.js`), a sound in `GUNSHOTS` (`audio/soundEffects.js`), and a level in `WEAPON_UNLOCKS` (`game/levels.js`).
 
 **To add an item,** give it a colour in `pickupTypes.js`, a shape in `pickupModels.js` and a reward in `pickupRewards.js`, then drop it from `game/levels.js` or `zombies/zombieDamage.js`.
 

@@ -53,6 +53,14 @@ export function createStaticProp(modelKey, { length, height, axis = 'x', flip = 
   return pivot;
 }
 
+/**
+ * The single mesh of a one-mesh model, for drawing many copies with an InstancedMesh.
+ * @returns {THREE.Mesh|null} the loaded original, so do not change it; null when it did not load
+ */
+export function getSourceMesh(modelKey) {
+  return loadedModels[modelKey]?.scene.getObjectByProperty('isMesh', true) ?? null;
+}
+
 /** Height of an object in metres, including its children. */
 export const measureHeight = (object) => new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3()).y;
 

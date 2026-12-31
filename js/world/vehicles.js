@@ -1,5 +1,5 @@
 // Abandoned vehicles. Each is first built from boxes; once the glTF models have loaded,
-// upgradeVehicles() swaps all of them except the buses for the real models.
+// upgradeVehicles() swaps them for the real models.
 // A vehicle's nose points along its own +x axis.
 import * as THREE from 'three';
 import { createStaticProp, measureHeight, tintProp } from '../assets/staticProp.js';
@@ -13,6 +13,8 @@ const BURNT_TINT = 0x3a3028;
 
 /** Vehicles that have a glTF replacement. */
 const upgradableVehicles = [];
+/** The same for buses. Kept apart because addCar() alternates its models by counting the list above. */
+const busVehicles = [];
 
 function addWheel(parent, x, y, z, radius = 0.38, width = 0.25) {
   const wheel = addMesh(new THREE.CylinderGeometry(radius, radius, width, 12), materials.tyre, x, y, z, { parent });
@@ -83,6 +85,7 @@ export function addBus(x, z, rotation, condition = Condition.INTACT) {
     for (const wheelZ of [-1.15, 1.15]) addWheel(parent, wheelX, 0.5, wheelZ, 0.5, 0.35);
   }
   addCollider(x, z, 5.5, 1.3, rotation, 3.4);
+  busVehicles.push({ group: parent, modelKey: 'bus', length: 11, flip: false, condition });
 }
 
 /** Small goods truck. */
@@ -131,7 +134,7 @@ function layOnSide(group, model) {
 
 /** Replaces box vehicles by the loaded models. Vehicles whose model is missing stay as they are. */
 export function upgradeVehicles() {
-  for (const { group, modelKey, length, flip, condition } of upgradableVehicles) {
+  for (const { group, modelKey, length, flip, condition } of [...upgradableVehicles, ...busVehicles]) {
     const model = createStaticProp(modelKey, { length, axis: 'x', flip });
     if (!model) continue;
     group.clear();

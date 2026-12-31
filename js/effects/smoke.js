@@ -14,7 +14,7 @@ const puffPool = createRingPool(70, () => {
   );
   sprite.visible = false;
   scene.add(sprite);
-  return { sprite, life: 0, maxLife: 1, velocityX: 0, velocityY: 0, velocityZ: 0, size: 1, opacity: 0 };
+  return { sprite, life: 0, maxLife: 1, velocityX: 0, velocityY: 0, velocityZ: 0, size: 1, spin: 0, opacity: 0 };
 });
 
 export function emitSmokePuff(x, y, z, { size, life, riseSpeed, opacity }) {
@@ -26,6 +26,8 @@ export function emitSmokePuff(x, y, z, { size, life, riseSpeed, opacity }) {
   puff.velocityY = riseSpeed;
   puff.velocityZ = randomBetween(-0.3, 0.3);
   puff.size = size;
+  puff.spin = randomBetween(-0.4, 0.4);
+  puff.sprite.material.rotation = randomBetween(0, Math.PI * 2);
   puff.opacity = opacity;
 }
 
@@ -43,6 +45,7 @@ export function updateSmoke(dt) {
     puff.sprite.position.z += puff.velocityZ * dt;
     const size = puff.size * (1 + age * 2.5);
     puff.sprite.scale.set(size, size, 1);
+    puff.sprite.material.rotation += puff.spin * dt;
     puff.sprite.material.opacity = puff.opacity * Math.sin(age * Math.PI); // fade in, then out
   }
 }

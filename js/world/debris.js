@@ -1,15 +1,23 @@
 // Hundreds of rocks and scraps of paper, drawn with one InstancedMesh each.
 //   InstancedMesh https://threejs.org/docs/pages/InstancedMesh.html
 import * as THREE from 'three';
+import { getSourceMesh } from '../assets/staticProp.js';
 import { randomBetween } from '../core/math.js';
 import { materials } from '../graphics/materials.js';
 import { world } from './worldGroup.js';
 
 const RUBBLE_COUNT = 420;
 const LITTER_COUNT = 260;
+const ROCK_RADIUS = 0.25;
+
+/** The rock model has a hole in this side, found by adding up the directions of its faces. */
+const ROCK_OPEN_SIDE = new THREE.Vector3(-0.26, -0.58, -0.48).normalize();
+const ROCK_BURIED_SHARE = 0.4;
+
+let rubble = null;
 
 function buildRubble() {
-  const rubble = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.25, 0), materials.darkConcrete, RUBBLE_COUNT);
+  rubble = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(ROCK_RADIUS, 0), materials.darkConcrete, RUBBLE_COUNT);
   const placement = new THREE.Object3D();
   const color = new THREE.Color();
   // Each rock goes to one of three areas in turn.
@@ -31,6 +39,43 @@ function buildRubble() {
   rubble.castShadow = true;
   rubble.receiveShadow = true;
   world.add(rubble);
+}
+
+/** The shape of the rock model with its open side down and its lower part below the ground. */
+function createRockGeometry(source) {
+  const down = new THREE.Vector3(0, -1, 0);
+  const geometry = source.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(ROCK_OPEN_SIDE, down));
+  geometry.scale(ROCK_RADIUS * 2, ROCK_RADIUS * 2, ROCK_RADIUS * 2); // the model is 1 m wide
+  geometry.computeBoundingBox();
+  const { min, max } = geometry.boundingBox;
+  return geometry.translate(0, -min.y - (max.y - min.y) * ROCK_BURIED_SHARE, 0);
+}
+
+/**
+ * Gives every rock the shape and texture of the loaded model. Each one stays where it is, but is
+ * turned upright to hide the hole in the model.
+ */
+export function upgradeRubble() {
+  const rock = getSourceMesh('rock');
+  if (!rock) return;
+  rubble.geometry.dispose();
+  rubble.geometry = createRockGeometry(rock.geometry);
+  rubble.material = rock.material;
+  // The instance colour multiplies the texture, so it has to be lighter than for the plain rocks.
+  const color = new THREE.Color();
+  const placement = new THREE.Object3D();
+  for (let i = 0; i < RUBBLE_COUNT; i++) {
+    rubble.getMatrixAt(i, placement.matrix);
+    placement.matrix.decompose(placement.position, placement.quaternion, placement.scale);
+    placement.position.y = 0;
+    placement.rotation.set(randomBetween(-0.1, 0.1), randomBetween(0, 6), randomBetween(-0.1, 0.1));
+    placement.updateMatrix();
+    rubble.setMatrixAt(i, placement.matrix);
+    rubble.setColorAt(i, color.setHSL(0.08, randomBetween(0.05, 0.2), randomBetween(0.6, 0.95)));
+  }
+  rubble.instanceMatrix.needsUpdate = true;
+  rubble.instanceColor.needsUpdate = true;
+  rubble.computeBoundingSphere();
 }
 
 function buildLitter() {
