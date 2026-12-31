@@ -36,7 +36,7 @@ export function switchWeapon(weaponId) {
   player.reloadTimer = 0; // switching cancels a reload
   player.fireTimer = SWITCH_SECONDS;
   equipGunModel();
-  soundEffects.reload();
+  soundEffects.switchWeapon();
 }
 
 /** Switches to the next (step = 1) or previous (step = -1) owned weapon. */

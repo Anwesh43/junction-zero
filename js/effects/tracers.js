@@ -5,12 +5,12 @@ import { scene } from '../core/renderer.js';
 import { createRingPool } from '../core/ringPool.js';
 
 const TRACER_SECONDS = 0.05;
-const TRACER_THICKNESS = 0.035;
+const TRACER_THICKNESS = 0.014;
 
 const material = new THREE.MeshBasicMaterial({
   color: 0xffe9a0,
   transparent: true,
-  opacity: 0.9,
+  opacity: 0.65,
   blending: THREE.AdditiveBlending,
   depthWrite: false,
 });

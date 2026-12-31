@@ -1,4 +1,5 @@
 // Runs every visual effect once per frame.
+import { updateBlood } from './blood.js';
 import { updateFallingAsh } from './fallingAsh.js';
 import { updateFires } from './fireEffects.js';
 import { updateParticles } from './particles.js';
@@ -10,5 +11,6 @@ export function updateEffects(dt) {
   updateFires(dt);
   updateSmoke(dt);
   updateParticles(dt);
+  updateBlood(dt);
   updateFallingAsh(dt);
 }

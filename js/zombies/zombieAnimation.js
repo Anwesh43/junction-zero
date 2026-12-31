@@ -4,6 +4,7 @@ import { clamp } from '../core/math.js';
 import { hangPropUpright } from './handProps.js';
 import { STANDARD_ZOMBIE_HEIGHT, ZOMBIE_TYPES } from './zombieTypes.js';
 
+const HIT_GLOW = 0x160403; // a short dull red glow shows that a bullet hit
 const TURN_SPEED = 8;
 const RUN_CLIP_ABOVE_SPEED = 3.2;
 const RED_GLOW_FROM_TIER = 3;
@@ -69,8 +70,7 @@ function animateRig(zombie, speed, dt) {
   if (isFlashing) zombie.hitFlashTimer -= dt;
   const restingGlow = zombie.tier >= RED_GLOW_FROM_TIER ? 0x300000 : 0;
   for (const material of rig.materials) {
-    material.emissive.setHex(isFlashing ? 0xffffff : restingGlow);
-    material.emissiveIntensity = zombie.hitFlashTimer > 0 ? 0.7 : 1;
+    material.emissive.setHex(isFlashing ? HIT_GLOW : restingGlow);
   }
 }
 
@@ -96,8 +96,7 @@ function animateFigure(zombie, speed, dt) {
   if (zombie.hitFlashTimer > 0) {
     zombie.hitFlashTimer -= dt;
     for (const material of [skin, shirt]) {
-      material.emissive.setHex(0xffffff);
-      material.emissiveIntensity = 0.6;
+      material.emissive.setHex(HIT_GLOW);
     }
   } else {
     skin.emissive.setHex(zombie.tier >= RED_GLOW_FROM_TIER ? 0x200000 : 0);

@@ -245,13 +245,13 @@ The game has its own small collision code instead of a physics engine. Every sol
 
 ### `effects/`: visual effects
 
-`updateEffects.js` runs them all: `particles.js` (sparks, blood, dust), `fallingAsh.js`, `smoke.js`, `tracers.js` (bullet trails) and `fireEffects.js` (moving flames, flickering light, embers and smoke of the fires). `bloodDecals.js` and `muzzleFlash.js` need no update of their own.
+`updateEffects.js` runs them all: `particles.js` (sparks, embers), `blood.js` (mist, drops, stains and spreading pools), `fallingAsh.js`, `smoke.js`, `tracers.js` (bullet trails) and `fireEffects.js` (moving flames, flickering light, embers and smoke of the fires). `muzzleFlash.js` needs no update of its own.
 
 Effects never add new meshes during play. They reuse a fixed number, through `core/ringPool.js` or arrays of a fixed size.
 
 ### `audio/`
 
-`audioEngine.js` has the building blocks `noise()` and `tone()`, made with the [Web Audio API](https://developer.mozilla.org/docs/Web/API/Web_Audio_API). `soundEffects.js` uses them for every effect, so there are no sound files for these. `music.js` plays the MP3 and handles muting.
+`soundSamples.js` loads the sound files in `assets/sfx/` (several takes of each) and plays them with a small random change of pitch. `soundEffects.js` decides which sound plays for what, how loud, and from which side. `audioEngine.js` is the path to the speakers, with a limiter for many shots at once, and makes the wind with the [Web Audio API](https://developer.mozilla.org/docs/Web/API/Web_Audio_API). `music.js` plays the MP3 and handles muting.
 
 ### `camera/`, `input/`, `ui/`
 
@@ -301,7 +301,7 @@ New to three.js? Read [Fundamentals](https://threejs.org/manual/#en/fundamentals
 | World position | where a child really is, such as the gun's muzzle or the hand bone | `player/playerModel.js` | [Object3D.getWorldPosition](https://threejs.org/docs/pages/Object3D.html#getWorldPosition) |
 | InstancedMesh | draws 420 rocks in a single call, or all the leaves of a tree | `world/debris.js`, `world/trees.js`, `world/southBarricade.js` | [InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) |
 | Line | cables and bunting strings | `world/hangingCurve.js` | [Line](https://threejs.org/docs/pages/Line.html), [LineBasicMaterial](https://threejs.org/docs/pages/LineBasicMaterial.html) |
-| Points | sparks, blood and ash: thousands of dots in one object | `effects/particles.js`, `effects/fallingAsh.js` | [Points](https://threejs.org/docs/pages/Points.html), [PointsMaterial](https://threejs.org/docs/pages/PointsMaterial.html) |
+| Points | sparks and ash: thousands of dots in one object | `effects/particles.js`, `effects/fallingAsh.js` | [Points](https://threejs.org/docs/pages/Points.html), [PointsMaterial](https://threejs.org/docs/pages/PointsMaterial.html) |
 | Sprite | smoke: a flat picture that always faces the camera | `effects/smoke.js` | [Sprite](https://threejs.org/docs/pages/Sprite.html), [SpriteMaterial](https://threejs.org/docs/pages/SpriteMaterial.html) |
 
 ### Geometry
@@ -319,10 +319,10 @@ New to three.js? Read [Fundamentals](https://threejs.org/manual/#en/fundamentals
 | Concept | What it does here | Used in | Docs |
 |---|---|---|---|
 | Lit material | most surfaces; `roughness` and `metalness` set the look | `graphics/materials.js` | [MeshStandardMaterial](https://threejs.org/docs/pages/MeshStandardMaterial.html), [Materials](https://threejs.org/manual/#en/materials) |
-| Unlit material | things that glow: tracers, light beams | `effects/tracers.js`, `pickups/pickupFactory.js` | [MeshBasicMaterial](https://threejs.org/docs/pages/MeshBasicMaterial.html) |
+| Unlit material | things that glow: tracers, the glow around items | `effects/tracers.js`, `pickups/pickupFactory.js` | [MeshBasicMaterial](https://threejs.org/docs/pages/MeshBasicMaterial.html) |
 | Emissive colour | the white flash when a zombie is hit | `zombies/zombieAnimation.js` | [MeshStandardMaterial.emissive](https://threejs.org/docs/pages/MeshStandardMaterial.html#emissive) |
 | Transparency and blending | additive blending makes overlapping glows brighter | `graphics/flameMaterial.js`, `pickups/pickupFactory.js` | [Material.blending](https://threejs.org/docs/pages/Material.html#blending), [Transparency](https://threejs.org/manual/#en/transparency) |
-| Polygon offset | stops road paint from flickering against the road | `world/ground.js`, `effects/bloodDecals.js` | [Material.polygonOffset](https://threejs.org/docs/pages/Material.html#polygonOffset) |
+| Polygon offset | stops road paint from flickering against the road | `world/ground.js`, `effects/blood.js` | [Material.polygonOffset](https://threejs.org/docs/pages/Material.html#polygonOffset) |
 | Canvas texture | all surfaces and signs are drawn in code | `graphics/canvasTexture.js` | [CanvasTexture](https://threejs.org/docs/pages/CanvasTexture.html), [Canvas textures](https://threejs.org/manual/#en/canvas-textures) |
 | UVs and repeating | the same window size on every building | `graphics/boxUv.js` | [Texture](https://threejs.org/docs/pages/Texture.html), [Textures](https://threejs.org/manual/#en/textures) |
 
@@ -372,7 +372,7 @@ New to three.js? Read [Fundamentals](https://threejs.org/manual/#en/fundamentals
 | make the haze thicker | `HAZE_START` and `HAZE_END` in `core/renderer.js` |
 | add a key | `keyActions` in `input/controls.js` |
 
-**To add a weapon,** give it an entry in `WEAPONS` and `WEAPON_SLOTS` (`weapons/weaponCatalog.js`), a length in `GUN_LENGTHS` and a model, length and grip in `GUN_MODELS` (`weapons/gunModel.js`), a file in `MODEL_FILES` (`assets/modelLoader.js`), a sound in `GUNSHOTS` (`audio/soundEffects.js`), and a level in `WEAPON_UNLOCKS` (`game/levels.js`).
+**To add a weapon,** give it an entry in `WEAPONS` and `WEAPON_SLOTS` (`weapons/weaponCatalog.js`), a length in `GUN_LENGTHS` and a model, length and grip in `GUN_MODELS` (`weapons/gunModel.js`), a file in `MODEL_FILES` (`assets/modelLoader.js`), a volume in `GUNSHOT_VOLUMES` (`audio/soundEffects.js`), sound files in `assets/sfx/` with their number in `TAKES` (`audio/soundSamples.js`), and a level in `WEAPON_UNLOCKS` (`game/levels.js`).
 
 **To add an item,** give it a colour in `pickupTypes.js`, a shape in `pickupModels.js` and a reward in `pickupRewards.js`, then drop it from `game/levels.js` or `zombies/zombieDamage.js`.
 

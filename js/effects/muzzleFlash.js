@@ -1,13 +1,14 @@
-// The burst of light at the end of the gun: three crossed planes and a short-lived light.
+// The burst of light at the end of the gun: three crossed pictures and a short-lived light.
 //   PointLight https://threejs.org/docs/pages/PointLight.html
 import * as THREE from 'three';
 import { randomBetween } from '../core/math.js';
 import { scene } from '../core/renderer.js';
+import { flashTexture } from '../graphics/decalTextures.js';
 
 const FLASH_MILLISECONDS = 40;
 
 const material = new THREE.MeshBasicMaterial({
-  color: 0xffd070,
+  map: flashTexture,
   transparent: true,
   blending: THREE.AdditiveBlending,
   depthWrite: false,
@@ -15,7 +16,7 @@ const material = new THREE.MeshBasicMaterial({
 });
 const flash = new THREE.Group();
 for (let i = 0; i < 3; i++) {
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.55), material);
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), material);
   plane.rotation.set(0, (i * Math.PI) / 3, i);
   flash.add(plane);
 }

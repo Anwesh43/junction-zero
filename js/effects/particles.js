@@ -1,4 +1,4 @@
-// Sparks, blood and dust: one THREE.Points object whose particles are recycled.
+// Sparks, embers and dust: one THREE.Points object whose particles are recycled.
 //   Points          https://threejs.org/docs/pages/Points.html
 //   BufferAttribute https://threejs.org/docs/pages/BufferAttribute.html
 import * as THREE from 'three';

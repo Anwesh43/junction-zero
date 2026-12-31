@@ -7,17 +7,19 @@ import { createRingPool } from '../core/ringPool.js';
 import { smokeTexture } from '../graphics/decalTextures.js';
 
 const WIND_X = 0.4;
+const SMOKE_COLOR = 0x2a2420;
 
-const puffPool = createRingPool(70, () => {
+const puffPool = createRingPool(110, () => {
   const sprite = new THREE.Sprite(
-    new THREE.SpriteMaterial({ map: smokeTexture, color: 0x2a2420, transparent: true, opacity: 0, depthWrite: false }),
+    new THREE.SpriteMaterial({ map: smokeTexture, color: SMOKE_COLOR, transparent: true, opacity: 0, depthWrite: false }),
   );
   sprite.visible = false;
   scene.add(sprite);
   return { sprite, life: 0, maxLife: 1, velocityX: 0, velocityY: 0, velocityZ: 0, size: 1, spin: 0, opacity: 0 };
 });
 
-export function emitSmokePuff(x, y, z, { size, life, riseSpeed, opacity }) {
+/** Also used for dust, with a lighter `color`. */
+export function emitSmokePuff(x, y, z, { size, life, riseSpeed, opacity, color = SMOKE_COLOR }) {
   const puff = puffPool.next();
   puff.sprite.visible = true;
   puff.sprite.position.set(x, y, z);
@@ -29,6 +31,7 @@ export function emitSmokePuff(x, y, z, { size, life, riseSpeed, opacity }) {
   puff.spin = randomBetween(-0.4, 0.4);
   puff.sprite.material.rotation = randomBetween(0, Math.PI * 2);
   puff.opacity = opacity;
+  puff.sprite.material.color.set(color);
 }
 
 export function updateSmoke(dt) {

@@ -1,8 +1,7 @@
 // What happens when a bullet hits a zombie: damage, knockback, death, score and item drops.
 import { soundEffects } from '../audio/soundEffects.js';
 import { pickRandom, randomBetween } from '../core/math.js';
-import { addBloodStain } from '../effects/bloodDecals.js';
-import { emitParticles } from '../effects/particles.js';
+import { addBloodPool, sprayBlood } from '../effects/blood.js';
 import { spawnPickup } from '../pickups/pickupFactory.js';
 import { game } from '../state/gameState.js';
 import { showDamageNumber, showHitMarker } from '../ui/combatFeedback.js';
@@ -15,6 +14,9 @@ const DEFAULT_DROP_CHANCE = 0.16;
 const RANDOM_DROPS = ['ammo', 'ammo', 'ammo', 'medkit', 'medkit', 'power', 'coffee', 'heart'];
 const DROP_LIFETIME = 25;
 const GIANT_LOOT_LIFETIME = 40;
+
+/** How much deeper than normal a big zombie sounds. */
+export const VOICE_DEPTHS = { giant: 1.7, brute: 1.3 };
 
 const isHeavy = (zombie) => zombie.type === 'brute' || zombie.type === 'giant';
 
@@ -29,11 +31,11 @@ export function damageZombie(zombie, { damage, isHeadshot, point, direction }) {
   }
   showDamageNumber(point, damage, isHeadshot);
   showHitMarker(isHeadshot);
-  soundEffects.zombieHit(isHeadshot);
-  if (zombie.health <= 0) killZombie(zombie, isHeadshot, direction);
+  soundEffects.zombieHit(isHeadshot, zombie.position);
+  if (zombie.health <= 0) killZombie(zombie, isHeadshot, point, direction);
 }
 
-function killZombie(zombie, isHeadshot, direction) {
+function killZombie(zombie, isHeadshot, point, direction) {
   zombie.isDead = true;
   zombie.timeSinceDeath = 0;
   zombie.fallAngle = Math.atan2(direction.x, direction.z);
@@ -42,8 +44,9 @@ function killZombie(zombie, isHeadshot, direction) {
   game.score += Math.round(zombie.points * game.level * (isHeadshot ? HEADSHOT_SCORE_FACTOR : 1));
 
   const { x, z } = zombie.position;
-  emitParticles({ x, y: 1.2 * zombie.scale, z }, { count: 22, color: 0x7a0808, speed: 3, life: 0.7 });
-  addBloodStain(x + direction.x, z + direction.z, randomBetween(1.4, 2.4) * zombie.scale);
+  soundEffects.zombieDeath(zombie.position, VOICE_DEPTHS[zombie.type] ?? 1);
+  sprayBlood(point, direction, isHeadshot ? 34 : 20, isHeadshot ? 0.8 : 0.55);
+  addBloodPool(x + direction.x, z + direction.z, randomBetween(1.5, 2.3) * zombie.scale);
   if (isHeadshot || isHeavy(zombie)) game.hitStopTimer = zombie.type === 'giant' ? 0.25 : 0.05;
   dropLoot(zombie);
 }

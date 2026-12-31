@@ -4,6 +4,7 @@
 //   WebGLRenderer.setAnimationLoop  https://threejs.org/docs/pages/WebGLRenderer.html
 import * as THREE from 'three';
 import { loadModels } from './assets/modelLoader.js';
+import { loadSoundSamples } from './audio/soundSamples.js';
 import { updateDeathCamera, updateFollowCamera, updateMenuCamera } from './camera/cameraController.js';
 import { byId } from './core/dom.js';
 import { camera, renderer, scene } from './core/renderer.js';
@@ -36,6 +37,7 @@ timer.connect(document); // ignores the time during which the tab was hidden
 async function prepareStartButton() {
   const startButton = byId('startBtn');
   startButton.disabled = true;
+  loadSoundSamples();
   await loadModels((progress) => {
     startButton.textContent = `LOADING ${Math.round(progress * 100)}%`;
   });

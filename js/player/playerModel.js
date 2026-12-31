@@ -1,9 +1,10 @@
 // The player's 3D model and the gun in their hands. The legs and the upper body are animated
-// separately: the legs run in the direction of travel while the upper body keeps aiming. A box figure is shown until the animated
-// hero model has loaded, and stays if that model fails to load.
+// separately: the legs run in the direction of travel while the upper body keeps aiming.
+// A box figure is shown until the animated hero model has loaded, and stays if that fails.
 //   Euler ('YXZ' order)          https://threejs.org/docs/pages/Euler.html
 //   Object3D.getWorldPosition    https://threejs.org/docs/pages/Object3D.html
 import * as THREE from 'three';
+import { soundEffects } from '../audio/soundEffects.js';
 import { createAnimatedRig } from '../assets/animatedRig.js';
 import { clamp, smoothingFactor, vec3 } from '../core/math.js';
 import { scene } from '../core/renderer.js';
@@ -30,6 +31,10 @@ const LEG_COMFORT_ANGLE = -0.35;
 const LEG_MAX_TWIST = 1.66;
 const SPRINT_LEAN = 0.2;
 
+// Metres above the lowest point of the toes. While running they do not come down all the way.
+const FOOT_LIFTED = 0.2;
+const FOOT_DOWN = 0.09;
+
 const HALF_TURN = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
 
 const figure = createPlayerFigure();
@@ -40,6 +45,7 @@ let aimingSpine = null; // rotation of the spine in the aiming stance, relative 
 let legAngle = 0; // direction of the legs relative to the view; positive is left
 let torsoLean = 0;
 let gun = null;
+let feet = []; // toe bones, with the state needed to hear them land
 
 function createPlayerFigure() {
   const boxFigure = createBoxFigure(matteMaterial(0x8d5a3b), matteMaterial(0x4d5a35), matteMaterial(0x2c2a35));
@@ -86,6 +92,11 @@ export function upgradePlayerModel() {
   figure.root.updateMatrixWorld(true);
   aimingSpine = figure.root.getWorldQuaternion(new THREE.Quaternion()).invert()
     .multiply(spineBone.getWorldQuaternion(new THREE.Quaternion()));
+  feet = ['mixamorigLeftToeBase', 'mixamorigRightToeBase'].map((name) => ({
+    bone: rig.model.getObjectByName(name),
+    lowest: Infinity, // learned while playing
+    isLifted: false,
+  }));
   equipGunModel();
 }
 
@@ -107,8 +118,23 @@ export function animatePlayerModel(dt, movement, isSprinting) {
     rig.mixer.update(dt);
     holdTorsoSteady(dt, isSprinting);
     holdGunInHand();
+    if (dt > 0) updateFootsteps(isSprinting);
   } else {
     animateBoxFigure(movement.length(), isSprinting);
+  }
+}
+
+/** Plays a step at the moment a foot really comes down. */
+function updateFootsteps(isSprinting) {
+  for (const foot of feet) {
+    const height = foot.bone.getWorldPosition(vec3()).y - figure.root.position.y;
+    foot.lowest = Math.min(foot.lowest, height);
+    if (height > foot.lowest + FOOT_LIFTED) {
+      foot.isLifted = true;
+    } else if (foot.isLifted && player.isGrounded && height < foot.lowest + FOOT_DOWN) {
+      foot.isLifted = false;
+      soundEffects.footstep(isSprinting);
+    }
   }
 }
 

@@ -1,10 +1,6 @@
-// The Web Audio building blocks for the sound effects. No sound files are used for these:
-// noise() and tone() create every effect from filtered noise and simple waves.
+// The path that all sound effects take to the speakers, and the wind in the background.
 //   Web Audio API https://developer.mozilla.org/docs/Web/API/Web_Audio_API
-import { randomBetween } from '../core/math.js';
-
-const MASTER_VOLUME = 0.55;
-const SILENCE = 0.0001; // exponential ramps cannot reach zero
+const MASTER_VOLUME = 0.8;
 
 export const audio = {
   /** @type {AudioContext|null} null until the player starts the game */
@@ -21,9 +17,16 @@ export function initAudio() {
   audio.context = context;
   masterGain = context.createGain();
   masterGain.gain.value = MASTER_VOLUME;
-  masterGain.connect(context.destination);
+  // Holds back the peaks when many shots sound at once, which would otherwise crackle.
+  const limiter = context.createDynamicsCompressor();
+  limiter.threshold.value = -8;
+  limiter.knee.value = 6;
+  limiter.ratio.value = 12;
+  limiter.attack.value = 0.002;
+  limiter.release.value = 0.12;
+  masterGain.connect(limiter).connect(context.destination);
 
-  // One second of white noise, shared by all noise effects
+  // One second of white noise, for the wind
   noiseBuffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
   const samples = noiseBuffer.getChannelData(0);
   for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
@@ -39,7 +42,7 @@ function startAmbientWind() {
   source.loop = true;
   const filter = createFilter('lowpass', 380);
   const volume = context.createGain();
-  volume.gain.value = 0.11;
+  volume.gain.value = 0.07;
 
   const gusts = context.createOscillator();
   gusts.frequency.value = 0.07;
@@ -57,7 +60,7 @@ export function setSoundEffectsMuted(isMuted) {
   if (masterGain) masterGain.gain.value = isMuted ? 0 : MASTER_VOLUME;
 }
 
-export function createFilter(type, frequency, resonance = 1) {
+function createFilter(type, frequency, resonance = 1) {
   const filter = audio.context.createBiquadFilter();
   filter.type = type;
   filter.frequency.value = frequency;
@@ -65,40 +68,7 @@ export function createFilter(type, frequency, resonance = 1) {
   return filter;
 }
 
-/** A volume control that rises to `peak` in `attack` seconds and dies away in `decay` seconds. */
-export function createEnvelope(startTime, attack, peak, decay) {
-  const envelope = audio.context.createGain();
-  envelope.gain.setValueAtTime(SILENCE, startTime);
-  envelope.gain.exponentialRampToValueAtTime(peak, startTime + attack);
-  envelope.gain.exponentialRampToValueAtTime(SILENCE, startTime + attack + decay);
-  return envelope;
-}
-
 /** Sends a node to the speakers. */
 export function connectToOutput(node) {
   node.connect(masterGain);
-}
-
-/** Plays a burst of filtered noise: gunshots, impacts, whooshes. */
-export function noise(startTime, duration, filterType, frequency, resonance, peak) {
-  const source = audio.context.createBufferSource();
-  source.buffer = noiseBuffer;
-  const envelope = createEnvelope(startTime, 0.003, peak, duration);
-  source.connect(createFilter(filterType, frequency, resonance)).connect(envelope);
-  connectToOutput(envelope);
-  source.start(startTime, randomBetween(0, 0.5)); // random start, so repeats sound different
-  source.stop(startTime + duration + 0.05);
-}
-
-/** Plays a wave that slides from one pitch to another: thumps, clicks, chimes. */
-export function tone(startTime, waveType, fromFrequency, toFrequency, duration, peak) {
-  const oscillator = audio.context.createOscillator();
-  oscillator.type = waveType;
-  oscillator.frequency.setValueAtTime(fromFrequency, startTime);
-  oscillator.frequency.exponentialRampToValueAtTime(Math.max(toFrequency, 1), startTime + duration);
-  const envelope = createEnvelope(startTime, 0.005, peak, duration);
-  oscillator.connect(envelope);
-  connectToOutput(envelope);
-  oscillator.start(startTime);
-  oscillator.stop(startTime + duration + 0.05);
 }

@@ -4,8 +4,10 @@
 import { soundEffects } from '../audio/soundEffects.js';
 import { randomBetween, vec3 } from '../core/math.js';
 import { camera } from '../core/renderer.js';
+import { sprayBlood } from '../effects/blood.js';
 import { showMuzzleFlash } from '../effects/muzzleFlash.js';
 import { emitParticles } from '../effects/particles.js';
+import { emitSmokePuff } from '../effects/smoke.js';
 import { showTracer } from '../effects/tracers.js';
 import { rayToWorld, rayToZombie } from '../physics/raycast.js';
 import { getMuzzlePosition } from '../player/playerModel.js';
@@ -64,8 +66,9 @@ function traceBullet(origin, direction) {
 
 function showSurfaceImpact({ x, y, z }) {
   const origin = { x, y: y + 0.02, z };
-  emitParticles(origin, { count: 5, color: 0xffd080, speed: 3, life: 0.25 }); // sparks
-  emitParticles(origin, { count: 4, color: 0x9a9080, speed: 1, gravity: 3, life: 0.6 }); // dust
+  emitParticles(origin, { count: 3, color: 0xffb060, speed: 3.5, life: 0.16 }); // sparks
+  emitSmokePuff(x, y + 0.05, z, { size: 0.16, life: 0.7, riseSpeed: 0.5, opacity: 0.6, color: 0x9a8a72 }); // dust
+  soundEffects.bulletImpact(origin);
 }
 
 /**
@@ -97,7 +100,8 @@ function firePellets(weapon, muzzlePosition) {
       hit.damage += damage;
       hit.isHeadshot ||= isHeadshot;
       hitsByZombie.set(zombie, hit);
-      emitParticles(point, { count: isHeadshot ? 14 : 7, color: 0x8a0a0a, speed: 2.2, life: 0.5 });
+      const dropCount = isHeadshot ? 14 : 8;
+      sprayBlood(point, direction, weapon.pelletsPerShot > 1 ? 4 : dropCount, isHeadshot ? 0.5 : 0.35);
     } else if (distance < MAX_RANGE) {
       showSurfaceImpact(point);
     }

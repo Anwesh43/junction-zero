@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { ROAD_HALF_WIDTH, WALKWAY_HEIGHT, WALKWAY_OUTER_EDGE } from '../core/constants.js';
 import { randomBetween } from '../core/math.js';
 import { tileBoxUvs } from '../graphics/boxUv.js';
-import { bloodTexture, roadNameTexture, zebraCrossingTexture } from '../graphics/decalTextures.js';
+import { bloodPoolTextures, roadNameTexture, zebraCrossingTexture } from '../graphics/decalTextures.js';
 import { materials } from '../graphics/materials.js';
 import { addCollider } from '../physics/colliders.js';
 import { addMesh } from './worldGroup.js';
@@ -73,7 +73,7 @@ function paintRoad() {
   for (let i = 0; i < 9; i++) {
     const spreadX = i % 2 ? 1 : 4; // every other stain may land far down the side roads
     addDecal(
-      bloodTexture,
+      bloodPoolTextures[0],
       randomBetween(1.5, 3.5),
       randomBetween(1.5, 3.5),
       randomBetween(-9, 9) * spreadX,

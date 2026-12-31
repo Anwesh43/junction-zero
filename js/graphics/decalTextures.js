@@ -1,6 +1,6 @@
 // Textures with a transparent background: road paint, blood and smoke.
 // A new canvas starts fully transparent, so none of these fill the background first.
-import { randomBetween } from '../core/math.js';
+import { clamp, lerp, randomBetween } from '../core/math.js';
 import { createCanvasTexture, drawSpeckles, fillCircle } from './canvasTexture.js';
 
 export const roadNameTexture = createCanvasTexture(512, 128, (ctx) => {
@@ -15,15 +15,93 @@ export const zebraCrossingTexture = createCanvasTexture(256, 64, (ctx, w, h) => 
   drawSpeckles(ctx, w, h, 800, ['rgba(0,0,0,.5)'], 4);
 });
 
-export const bloodTexture = createCanvasTexture(128, 128, (ctx) => {
-  for (let i = 0; i < 14; i++) {
-    const x = 64 + randomBetween(-30, 30);
-    const y = 64 + randomBetween(-30, 30);
-    const radius = randomBetween(6, 26);
-    const red = Math.floor(randomBetween(70, 110));
-    ctx.fillStyle = `rgba(${red},5,5,${randomBetween(0.6, 0.95)})`;
-    fillCircle(ctx, x, y, radius);
+/** Smooth random values between 0 and 1: a grid of random numbers, blended in between. */
+function createNoise(cells) {
+  const grid = Array.from({ length: (cells + 1) ** 2 }, Math.random);
+  const smooth = (t) => t * t * (3 - 2 * t);
+  return (u, v) => {
+    const x = Math.min(u, 0.9999) * cells;
+    const y = Math.min(v, 0.9999) * cells;
+    const column = Math.floor(x);
+    const row = Math.floor(y);
+    const at = (i, j) => grid[(row + j) * (cells + 1) + column + i];
+    const top = lerp(at(0, 0), at(1, 0), smooth(x - column));
+    const bottom = lerp(at(0, 1), at(1, 1), smooth(x - column));
+    return lerp(top, bottom, smooth(y - row));
+  };
+}
+
+/** Uneven pool of blood: nearly black where it is deep, redder at its thin edge. */
+const createBloodPoolTexture = () =>
+  createCanvasTexture(256, 256, (ctx, w, h) => {
+    const large = createNoise(4);
+    const medium = createNoise(9);
+    const fine = createNoise(26);
+    const image = ctx.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const u = x / w;
+        const v = y / h;
+        const edge = 0.33 + (large(u, v) - 0.5) * 0.24 + (medium(u, v) - 0.5) * 0.11 + (fine(u, v) - 0.5) * 0.025;
+        const depth = edge - Math.hypot(u - 0.5, v - 0.5); // above 0 inside the pool
+        const thickness = clamp(depth / 0.1, 0, 1);
+        const i = (y * w + x) * 4;
+        image.data[i] = lerp(92, 40, thickness);
+        image.data[i + 1] = lerp(8, 2, thickness);
+        image.data[i + 2] = lerp(6, 3, thickness);
+        image.data[i + 3] = clamp(depth / 0.012, 0, 1) * lerp(205, 248, thickness);
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+    ctx.fillStyle = 'rgba(84,6,5,.9)';
+    for (let i = 0; i < 26; i++) {
+      const angle = randomBetween(0, Math.PI * 2);
+      const distance = randomBetween(88, 122);
+      fillCircle(ctx, 128 + Math.cos(angle) * distance, 128 + Math.sin(angle) * distance, randomBetween(0.6, 2.6));
+    }
+  });
+export const bloodPoolTextures = [createBloodPoolTexture(), createBloodPoolTexture(), createBloodPoolTexture()];
+
+/** One landed drop: a small blot with a ragged edge and a few specks around it. */
+export const bloodDropTexture = createCanvasTexture(64, 64, (ctx) => {
+  ctx.fillStyle = 'rgba(66,4,4,.94)';
+  ctx.beginPath();
+  for (let i = 0; i <= 28; i++) {
+    const angle = (i / 28) * Math.PI * 2;
+    const radius = i % 28 === 0 ? 15 : randomBetween(12, 18);
+    ctx.lineTo(32 + Math.cos(angle) * radius, 32 + Math.sin(angle) * radius);
   }
+  ctx.fill();
+  for (let i = 0; i < 9; i++) {
+    const angle = randomBetween(0, Math.PI * 2);
+    const distance = randomBetween(20, 29);
+    fillCircle(ctx, 32 + Math.cos(angle) * distance, 32 + Math.sin(angle) * distance, randomBetween(0.7, 2.2));
+  }
+});
+
+/** Muzzle flash: a white-hot core with uneven spikes that fade to orange. */
+export const flashTexture = createCanvasTexture(128, 128, (ctx) => {
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 15; i++) {
+    const angle = (i / 15) * Math.PI * 2 + randomBetween(-0.2, 0.2);
+    const length = randomBetween(24, 62);
+    const width = randomBetween(4, 9);
+    const gradient = ctx.createLinearGradient(64, 64, 64 + Math.cos(angle) * length, 64 + Math.sin(angle) * length);
+    gradient.addColorStop(0, 'rgba(255,200,120,.8)');
+    gradient.addColorStop(1, 'rgba(255,90,20,0)');
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.moveTo(64 - Math.sin(angle) * width, 64 + Math.cos(angle) * width);
+    ctx.lineTo(64 + Math.cos(angle) * length, 64 + Math.sin(angle) * length);
+    ctx.lineTo(64 + Math.sin(angle) * width, 64 - Math.cos(angle) * width);
+    ctx.fill();
+  }
+  const core = ctx.createRadialGradient(64, 64, 0, 64, 64, 34);
+  core.addColorStop(0, 'rgba(255,250,225,1)');
+  core.addColorStop(0.35, 'rgba(255,190,90,.7)');
+  core.addColorStop(1, 'rgba(255,90,20,0)');
+  ctx.fillStyle = core;
+  ctx.fillRect(0, 0, 128, 128);
 });
 
 /** Lumpy white puff made of many faint blobs. The sprite material gives it its colour. */
@@ -43,7 +121,7 @@ export const smokeTexture = createCanvasTexture(128, 128, (ctx) => {
   }
 });
 
-/** Small round dot with a soft edge, for sparks, embers and blood drops. */
+/** Small round dot with a soft edge for sparks and embers. */
 export const dotTexture = createCanvasTexture(32, 32, (ctx) => {
   const gradient = ctx.createRadialGradient(16, 16, 0, 16, 16, 15);
   gradient.addColorStop(0, 'rgba(255,255,255,1)');
@@ -51,4 +129,15 @@ export const dotTexture = createCanvasTexture(32, 32, (ctx) => {
   gradient.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 32, 32);
+});
+
+/** Soft round patch of light. */
+export const glowTexture = createCanvasTexture(128, 128, (ctx) => {
+  const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 63);
+  gradient.addColorStop(0, 'rgba(255,255,255,.9)');
+  gradient.addColorStop(0.35, 'rgba(255,255,255,.4)');
+  gradient.addColorStop(0.7, 'rgba(255,255,255,.1)');
+  gradient.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 128, 128);
 });
