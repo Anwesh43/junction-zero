@@ -12,4 +12,5 @@ Generated with Meshy (https://www.meshy.ai) on 2026-12-30 for this game:
   Pictures: Sky.jpg (the former evening sky, not used at the moment), Leaves.webp
   Added 2026-12-31 from text prompts: Vehicle_Bus (.glb), Blossom_Pink.webp, Blossom_Gulmohar.webp. These two and Leaves.webp are sheets of 2 x 2 clusters cut from the pictures. Hero.glb now uses the walking and running clips of Meshy's rig.
 No longer used by the game: Characters_Shaun_SingleWeapon, Zombie_Basic, Zombie_Arm, Zombie_Chubby, Pistol, SMG, Shotgun, Rifle (.gltf)
+Fire: Fire.webp, made from a video generated with ElevenLabs (LTX-2 Fast) on 2027-01-02 for this game.
 Font: fonts/BarlowCondensed (Copyright 2017 The Barlow Project Authors), SIL Open Font License, see fonts/OFL.txt

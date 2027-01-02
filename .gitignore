@@ -1,2 +1,5 @@
 # Local Netlify folder
 .netlify
+
+# Working files: source videos, single frames, test pictures
+.work/

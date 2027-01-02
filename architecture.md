@@ -178,7 +178,7 @@ See [Shared state](#shared-state).
 | `surfaceTextures.js` | road, walkway, building fronts, shutters, rusty barrels |
 | `signTextures.js` | billboard, shop sign, direction sign, emergency screen |
 | `decalTextures.js` | road paint, blood, smoke and sparks, with transparent backgrounds |
-| `flameMaterial.js` | the shader that draws moving flames |
+| `flameMaterial.js` | plays the fire footage (`assets/Fire.webp`, 64 pictures in a loop) on a card |
 | `foliageMaterial.js` | blossom and leaf clusters that face the camera, sway and are shaded like one round crown |
 | `materials.js` | the shared material library |
 | `boxUv.js` | keeps textures at the same real size on boxes of any size |

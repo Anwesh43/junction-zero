@@ -1,9 +1,18 @@
-// Flames drawn by a small shader: moving noise eats away at a teardrop shape on a flat card.
+// Flames played from footage: assets/Fire.webp holds 64 pictures of a real-looking fire, 8 x 8, that
+// form an endless loop. Each card shows them one after the other, blending from one to the next.
 //   ShaderMaterial https://threejs.org/docs/pages/ShaderMaterial.html
 import * as THREE from 'three';
 
+const GRID = 8; // pictures per row and per column
+const PICTURES_PER_SECOND = 24;
+
 /** Seconds, shared by all flames. updateFires() moves it on. */
 export const flameTime = { value: 0 };
+
+const footage = new THREE.TextureLoader().load('assets/Fire.webp');
+footage.colorSpace = THREE.SRGBColorSpace;
+footage.generateMipmaps = false; // small versions would mix neighbouring pictures
+footage.minFilter = THREE.LinearFilter;
 
 const vertexShader = /* glsl */ `
   varying vec2 vUv;
@@ -23,63 +32,52 @@ const vertexShader = /* glsl */ `
 `;
 
 const fragmentShader = /* glsl */ `
+  uniform sampler2D footage;
   uniform float time;
-  uniform float seed;
+  uniform float firstPicture;
+  uniform float speed;
+  uniform float mirror; // 1 or -1
   uniform vec2 haze; // distances at which the haze starts and is complete
   varying vec2 vUv;
   varying float vDistance;
 
-  float hash(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-  }
-  float noise(vec2 p) {
-    vec2 cell = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(hash(cell), hash(cell + vec2(1.0, 0.0)), f.x),
-      mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), f.x),
-      f.y
-    );
-  }
-  float layeredNoise(vec2 p) {
-    return noise(p) * 0.55 + noise(p * 2.1 + 7.3) * 0.3 + noise(p * 4.3 + 3.1) * 0.15;
+  vec3 getPicture(float index, vec2 uv) {
+    index = mod(index, ${GRID * GRID}.0);
+    vec2 cell = vec2(mod(index, ${GRID}.0), ${GRID - 1}.0 - floor(index / ${GRID}.0));
+    return texture2D(footage, (cell + uv) / ${GRID}.0).rgb;
   }
 
   void main() {
-    float x = vUv.x * 2.0 - 1.0;
-    float y = vUv.y;
-    float t = time + seed * 10.0;
+    vec2 uv = vec2((vUv.x - 0.5) * mirror + 0.5, vUv.y);
+    uv = clamp(uv, 0.006, 0.994); // stay inside the picture
+    float picture = firstPicture + time * speed;
+    vec3 fire = mix(getPicture(floor(picture), uv), getPicture(floor(picture) + 1.0, uv), fract(picture));
 
-    // The higher up, the more the flame sways and licks.
-    x += (layeredNoise(vec2(y * 1.6 - t * 1.3, seed * 7.0)) - 0.5) * 1.1 * y;
-    float tongues = layeredNoise(vec2(x * 2.6 + seed * 13.0, y * 2.0 - t * 2.1));
-
-    float width = mix(0.62, 0.12, pow(y, 0.75)) * smoothstep(-0.12, 0.14, y);
-    float body = 1.0 - abs(x) / width;
-    float heat = body + (tongues - 0.5) * (0.9 + y * 2.2) - y * 0.75;
-    heat *= smoothstep(1.0, 0.8, y) * smoothstep(1.0, 0.8, abs(vUv.x * 2.0 - 1.0));
-
-    float opacity = smoothstep(0.02, 0.32, heat);
+    float brightness = max(fire.r, max(fire.g, fire.b));
+    float opacity = smoothstep(0.01, 0.5, brightness);
     if (opacity < 0.01) discard;
-    vec3 color = mix(vec3(0.55, 0.05, 0.01), vec3(1.3, 0.3, 0.03), smoothstep(0.05, 0.4, heat));
-    color = mix(color, vec3(1.75, 0.8, 0.14), smoothstep(0.4, 1.0, heat));
+    float visibility = 1.0 - 0.8 * smoothstep(haze.x, haze.y, vDistance);
 
-    opacity *= 1.0 - 0.9 * smoothstep(haze.x, haze.y, vDistance);
-    gl_FragColor = vec4(color, 1.0);
+    // The footage is overexposed: give the white core its colour back.
+    gl_FragColor = vec4(pow(fire, vec3(1.1, 1.5, 2.3)) * vec3(1.25, 0.72, 0.36), 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     // Premultiplied: the colour is added like light, while hiding only part of what is behind it.
-    gl_FragColor = vec4(gl_FragColor.rgb * opacity, opacity * 0.75);
+    gl_FragColor = vec4(gl_FragColor.rgb * visibility, opacity * 0.85 * visibility);
   }
 `;
 
-/** @param {number} seed any number; flames with different seeds move differently */
-export function createFlameMaterial(seed, fog) {
+/** Each call gives a flame that starts at another point of the loop, so that no two look the same. */
+export function createFlameMaterial(fog) {
   return new THREE.ShaderMaterial({
-    uniforms: { time: flameTime, seed: { value: seed }, haze: { value: new THREE.Vector2(fog.near, fog.far) } },
+    uniforms: {
+      footage: { value: footage },
+      time: flameTime,
+      firstPicture: { value: Math.random() * GRID * GRID },
+      speed: { value: PICTURES_PER_SECOND * (0.85 + Math.random() * 0.3) },
+      mirror: { value: Math.random() < 0.5 ? 1 : -1 },
+      haze: { value: new THREE.Vector2(fog.near, fog.far) },
+    },
     vertexShader,
     fragmentShader,
     transparent: true,

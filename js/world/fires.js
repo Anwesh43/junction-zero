@@ -12,7 +12,11 @@ import { addLightPool } from './streetLamps.js';
 import { addGroup, addMesh, world } from './worldGroup.js';
 
 const BARREL_HEIGHT = 1;
-const FLAMES_PER_METRE = 2.5;
+const FLAMES_PER_METRE = 1.6;
+/** Metres, for a fire of scale 1. */
+const BARREL_FLAME = { width: 1, height: 1.75 };
+const WRECK_FLAME = { width: 2.9, height: 2.5 };
+const FLAME_FOOT = 0.05; // share of the picture below the fire
 
 /** Every fire in the level: { light, baseIntensity, x, y, z, scale, spread, smokeTimer, emberTimer, seed }. */
 export const fires = [];
@@ -20,13 +24,16 @@ export const fires = [];
 // Its origin is the bottom edge, so a flame grows upwards from where it stands.
 const flameGeometry = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
 
+/** A wide fire is several overlapping flames: the largest in the middle, smaller ones to the sides. */
 function addFlames(x, y, z, scale, spread) {
-  const count = 3 + Math.round(spread * FLAMES_PER_METRE);
+  const count = 1 + Math.round(spread * FLAMES_PER_METRE);
+  const { width, height } = count > 1 ? WRECK_FLAME : BARREL_FLAME;
   for (let i = 0; i < count; i++) {
-    const flame = new THREE.Mesh(flameGeometry, createFlameMaterial(Math.random() * 10, scene.fog));
-    const size = scale * (i === 0 ? 1.15 : randomBetween(0.6, 1));
-    flame.position.set(x + randomBetween(-1, 1) * spread, y - 0.12, z + randomBetween(-1, 1) * spread * 0.6);
-    flame.scale.set(1.25 * size, 2.1 * size, 1);
+    const flame = new THREE.Mesh(flameGeometry, createFlameMaterial(scene.fog));
+    const offset = count > 1 ? (i / (count - 1)) * 2 - 1 : 0; // -1 to 1
+    const size = scale * randomBetween(0.85, 1.1) * (1 - Math.abs(offset) * 0.35);
+    flame.position.set(x + offset * spread, y - size * height * FLAME_FOOT, z + randomBetween(-0.3, 0.3) * spread);
+    flame.scale.set(size * width, size * height, 1);
     flame.frustumCulled = false; // the shader turns the card, so its bounds are not right
     world.add(flame);
   }
