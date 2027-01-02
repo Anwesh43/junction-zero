@@ -168,7 +168,7 @@ See [Shared state](#shared-state).
 |---|---|
 | `modelLoader.js` | the list of model files, and loading them |
 | `animatedRig.js` | animated copies of a character, each with its own skeleton |
-| `staticProp.js` | resized, centred copies of cars, guns, trees and street props |
+| `staticProp.js` | resized, centred copies of cars, guns and street props |
 
 ### `graphics/`: textures and materials
 
@@ -186,7 +186,7 @@ See [Shared state](#shared-state).
 
 ### `world/`: the junction
 
-`buildWorld.js` calls one build function per file: `ground.js`, `buildings.js`, `metroViaduct.js`, `vehicles.js`, `southBarricade.js`, `trees.js`, `streetPoles.js`, `streetLamps.js`, `stringLights.js`, `debris.js` and `fires.js`. `streetProps.js` runs after the models have loaded, and so do the `upgrade...()` functions in `vehicles.js`, `metroViaduct.js`, `trees.js` and `debris.js`, which replace simple shapes by models. `treeBranches.js` grows the branches of the trees. `worldGroup.js` has the helpers `addMesh`, `addBox` and `addGroup`, and `hangingCurve.js` shapes the cables and the ropes of the string lights.
+`buildWorld.js` calls one build function per file: `ground.js`, `buildings.js`, `metroViaduct.js`, `vehicles.js`, `southBarricade.js`, `trees.js`, `streetPoles.js`, `streetLamps.js`, `stringLights.js`, `debris.js` and `fires.js`. `streetProps.js` runs after the models have loaded, and so do the `upgrade...()` functions in `vehicles.js`, `metroViaduct.js`, `trees.js` and `debris.js`, which replace simple shapes by models. `treeBranches.js` grows the trunks and branches of the trees. `worldGroup.js` has the helpers `addMesh`, `addBox` and `addGroup`, and `hangingCurve.js` shapes the cables and the ropes of the string lights.
 
 ### `physics/`: collisions
 
@@ -233,6 +233,7 @@ The game has its own small collision code instead of a physics engine. Every sol
 |---|---|
 | `pickupTypes.js` | the colour of each item |
 | `pickupModels.js` | the shape of each item |
+| `filterCoffee.js` | the brass coffee tumbler and its bowl |
 | `pickupFactory.js` | creates and removes items |
 | `pickupPlacement.js` | finds a free spot near the player |
 | `updatePickups.js` | spinning, expiring, being collected |
@@ -277,7 +278,7 @@ Effects never add new meshes during play. They reuse a fixed number, through `co
 | `ui/radar.js` | the minimap |
 | `ui/notifications.js` | toasts and the level banner |
 
-The HUD is ordinary HTML and CSS in `index.html`, on top of the 3D canvas.
+The HUD and the menus are ordinary HTML and CSS in `index.html`, on top of the 3D canvas. The metal panel, keys and buttons are pictures in `assets/menu/` behind real text.
 
 **Touch:** `body` has the class `touch` while the game is played by touch. In `index.html`, `touch-only` and `key-only` mark what belongs to one way of playing. Player code never asks which one it is: it reads `getMoveInput()`, `wantsToSprint()` and `mouse.isFiring`. On touch devices `core/adaptiveQuality.js` lowers the resolution and then removes shadows when frames take too long.
 

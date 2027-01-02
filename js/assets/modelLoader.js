@@ -30,7 +30,6 @@ const MODEL_FILES = {
   ammoBox: 'AmmoBox.glb',
   bullet: 'Bullet.glb',
   heart: 'Heart.glb',
-  tree: 'Tree.glb',
   rock: 'Rock.glb',
   concreteChunk: 'ConcreteChunk.glb',
   metroPier: 'MetroPier.glb',

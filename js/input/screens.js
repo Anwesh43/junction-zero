@@ -63,6 +63,7 @@ export function pause() {
   setSoundsPaused(true); // a spoken line goes on where it stopped
   setMusicDucked(true);
   byId('resumeBtn').focus();
+  if (isPointerLocked()) document.exitPointerLock(); // or the mouse could not reach the buttons
 }
 
 export function resume() {

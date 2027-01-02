@@ -1,12 +1,11 @@
 // Flowering street trees of Bengaluru along the walkways: pink trumpet trees and red gulmohars.
 // Each is first a trunk, four branches and blobs of colour; once the models have loaded,
-// upgradeTrees() swaps in a real trunk, grows branches from it (treeBranches.js), covers them with
+// upgradeTrees() swaps in a grown trunk with fine branches (treeBranches.js), covers them with
 // clusters of blossom and leaves (foliageMaterial.js) and drops petals on the ground.
 //   InstancedMesh       https://threejs.org/docs/pages/InstancedMesh.html
 //   CylinderGeometry    https://threejs.org/docs/pages/CylinderGeometry.html
 //   IcosahedronGeometry https://threejs.org/docs/pages/IcosahedronGeometry.html
 import * as THREE from 'three';
-import { createStaticProp, getSourceMesh } from '../assets/staticProp.js';
 import { randomBetween, pickRandom, seededBetween } from '../core/math.js';
 import { createFoliageMaterials, foliageTime } from '../graphics/foliageMaterial.js';
 import { materials } from '../graphics/materials.js';
@@ -14,26 +13,25 @@ import { addCollider } from '../physics/colliders.js';
 import { groundHeight } from '../physics/ground.js';
 import { WALKWAY_OUTER_EDGE } from '../core/constants.js';
 import { game } from '../state/gameState.js';
-import { createBranchGeometry, findBranchEnds, growBranches } from './treeBranches.js';
+import { createBranchGeometry, growTree } from './treeBranches.js';
 import { addGroup, addMesh, world } from './worldGroup.js';
 
 const BRANCH_COUNT = 4;
 const LEAF_CLUSTER_COUNT = 7;
 const TREE_HEIGHT = 10;
 const CROWN_WIDENING = 1.25; // street trees spread out over the road
-const BARK_TINT = 0x94826f;
 const PETALS_PER_TREE = 320;
 const PETAL_RADIUS = 5.5; // how far from the trunk petals fall, in metres
 const CROWN_SHAPES_PER_SPECIES = 2; // turned differently on each tree, so repeats do not show
 const TARGETS_PER_CROWN = 750;
-const MAX_TWIG_RADIUS = 0.0035; // flowers grow on branches thinner than this
-const BRANCH_COLOR = 0x40332a;
-const CROWN_MIDDLE = new THREE.Vector3(0, 0.12, 0); // in the space of the tree model
+const MAX_TWIG_RADIUS = 0.003; // flowers grow on branches thinner than this
+const BARK_COLOR = 0x857a6c;
+const CROWN_MIDDLE = new THREE.Vector3(0, 0.12, 0); // in the space of the grown tree
 const cardGeometry = new THREE.PlaneGeometry(1, 1);
 const petalGeometry = new THREE.CircleGeometry(0.06, 5).scale(1, 0.65, 1).rotateX(-Math.PI / 2);
 
 /**
- * The kinds of tree. `crown` is the dome its branches fill, in the space of the tree model, which
+ * The kinds of tree. `crown` is the dome its branches fill, in the space of the grown tree, which
  * is 1 unit high. `clusters` lists the pictures on the branches: how many, their size, tints that
  * vary the colour, how much light glows through, and how far out in the crown they start (0 to 1).
  * `simpleLeaves` colours the fallback tree.
@@ -84,7 +82,7 @@ function addBranches(tree, scale) {
   for (let i = 0; i < BRANCH_COUNT; i++) {
     const angle = (i / BRANCH_COUNT) * Math.PI * 2 + seededBetween(0, 1);
     const branch = addMesh(
-      new THREE.CylinderGeometry(0.12 * scale, 0.22 * scale, 3.5 * scale, 5),
+      new THREE.CylinderGeometry(0.05 * scale, 0.1 * scale, 3.5 * scale, 5),
       materials.bark,
       Math.cos(angle) * 1.1 * scale,
       5.6 * scale,
@@ -113,12 +111,12 @@ function addLeaves(tree, scale, species) {
 function addTree({ x, z, scale, species }) {
   const tree = addGroup(x, z);
   addMesh(
-    new THREE.CylinderGeometry(0.35 * scale, 0.5 * scale, 5 * scale, 7),
+    new THREE.CylinderGeometry(0.14 * scale, 0.2 * scale, 5 * scale, 7),
     materials.bark, 0, 2.5 * scale, 0, { parent: tree },
   );
   addBranches(tree, scale);
   addLeaves(tree, scale, species);
-  addCollider(x, z, 0.45 * scale, 0.45 * scale, 0, 5 * scale);
+  addCollider(x, z, 0.22 * scale, 0.22 * scale, 0, 5 * scale);
   upgradableTrees.push({ tree, scale, species });
 }
 
@@ -134,7 +132,7 @@ function crownDepth({ x, y, z }, { width, height, base }) {
 }
 
 /** Covers the thin branches of one tree with clusters, leaving out those inside a building. */
-function addClusters(trunk, twigs, crown, { material, depthMaterial, count, size, tints, from }) {
+function addClusters(model, twigs, crown, { material, depthMaterial, count, size, tints, from }) {
   const spots = twigs.filter(({ position }) => crownDepth(position, crown) > from);
   const clusters = new THREE.InstancedMesh(cardGeometry, material, count);
   const placement = new THREE.Object3D();
@@ -142,14 +140,14 @@ function addClusters(trunk, twigs, crown, { material, depthMaterial, count, size
   const facing = new THREE.Vector3(0, 0, 1);
   const worldPosition = new THREE.Vector3();
   const color = new THREE.Color();
-  trunk.updateWorldMatrix(true, false);
+  model.updateWorldMatrix(true, false);
   let used = 0;
   for (let i = 0; i < count; i++) {
     const scale = randomBetween(...size);
     placement.position
       .copy(pickRandom(spots).position)
       .add(outwards.randomDirection().multiplyScalar(scale * 0.35));
-    worldPosition.copy(placement.position).applyMatrix4(trunk.matrixWorld);
+    worldPosition.copy(placement.position).applyMatrix4(model.matrixWorld);
     if (isInsideBuilding(worldPosition.x, worldPosition.z)) continue;
     // The card's normal points out of the crown; the shader turns only the picture to the camera.
     outwards.subVectors(placement.position, CROWN_MIDDLE).normalize();
@@ -168,8 +166,7 @@ function addClusters(trunk, twigs, crown, { material, depthMaterial, count, size
   clusters.castShadow = true;
   clusters.receiveShadow = true;
   clusters.onBeforeRender = () => { foliageTime.value = game.time; };
-  // Sit next to the trunk mesh, so the clusters share its position and size.
-  trunk.parent.add(clusters);
+  model.add(clusters);
 }
 
 /** Fallen petals around all trees of one species, drawn in a single call. */
@@ -203,39 +200,34 @@ function scatterPetals(trees, petalColors) {
   world.add(petals);
 }
 
-/** Branches for one species, with the thin ones that can carry flowers. */
-function createCrownShape(branchEnds, crown) {
-  const nodes = growBranches(branchEnds, crown, TARGETS_PER_CROWN);
+/** Trunk and branches for one species, with the thin ones that can carry flowers. */
+function createTreeShape(crown) {
+  const nodes = growTree(crown, TARGETS_PER_CROWN);
   return { geometry: createBranchGeometry(nodes), twigs: nodes.filter(({ radius }) => radius < MAX_TWIG_RADIUS) };
 }
 
-/** Replaces the simple trees by the model, in flower. */
+/** Replaces the simple trees by detailed ones, in flower. */
 export function upgradeTrees() {
-  const source = getSourceMesh('tree');
-  if (!source) return;
-  const branchEnds = findBranchEnds(source);
-  const bark = source.material.clone();
-  bark.color.set(BARK_TINT);
-  const branchMaterial = new THREE.MeshStandardMaterial({ color: BRANCH_COLOR, roughness: 0.95 });
+  const bark = new THREE.MeshStandardMaterial({ color: BARK_COLOR, roughness: 0.95, vertexColors: true });
 
   for (const [name, { crown, clusters, petalColors }] of Object.entries(SPECIES)) {
     const trees = upgradableTrees.filter(({ species }) => species === name);
-    const shapes = Array.from({ length: CROWN_SHAPES_PER_SPECIES }, () => createCrownShape(branchEnds, crown));
+    const shapes = Array.from({ length: CROWN_SHAPES_PER_SPECIES }, () => createTreeShape(crown));
     const layers = clusters.map((layer) => ({ ...layer, ...createFoliageMaterials(layer.picture, layer.glow) }));
     trees.forEach(({ tree, scale }, index) => {
       const shape = shapes[index % shapes.length];
-      const model = createStaticProp('tree', { height: TREE_HEIGHT * scale });
-      model.scale.set(CROWN_WIDENING, 1, CROWN_WIDENING);
-      const trunk = model.getObjectByProperty('isMesh', true);
-      trunk.material = bark;
+      const height = TREE_HEIGHT * scale;
+      const model = new THREE.Group();
+      model.scale.set(height * CROWN_WIDENING, height, height * CROWN_WIDENING);
+      model.position.y = height / 2;
       tree.clear();
       tree.add(model);
       tree.rotation.y = randomBetween(0, Math.PI * 2);
-      const branches = new THREE.Mesh(shape.geometry, branchMaterial);
+      const branches = new THREE.Mesh(shape.geometry, bark);
       branches.castShadow = true;
       branches.receiveShadow = true;
-      trunk.parent.add(branches);
-      for (const layer of layers) addClusters(trunk, shape.twigs, crown, layer);
+      model.add(branches);
+      for (const layer of layers) addClusters(model, shape.twigs, crown, layer);
     });
     scatterPetals(trees, petalColors);
   }

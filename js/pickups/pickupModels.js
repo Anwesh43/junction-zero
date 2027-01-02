@@ -5,6 +5,7 @@ import { createStaticProp } from '../assets/staticProp.js';
 import { enableShadowCasting } from '../graphics/boxFigure.js';
 import { matteMaterial } from '../graphics/materials.js';
 import { createGun } from '../weapons/gunModel.js';
+import { createFilterCoffee } from './filterCoffee.js';
 
 function addPart(parent, geometry, material, x, y, z) {
   const part = new THREE.Mesh(geometry, material);
@@ -109,13 +110,11 @@ const modelBuilders = {
     addPart(group, new THREE.ConeGeometry(0.36, 0.5, 12), red, 0, 0.38, 0).rotation.z = Math.PI;
   },
 
-  /** A steel filter-coffee tumbler in its saucer. */
+  /** A brass tumbler of filter coffee in its bowl. */
   coffee(group) {
-    const steel = matteMaterial(0xc8ccd0, { metalness: 0.9, roughness: 0.25 });
-    addPart(group, new THREE.CylinderGeometry(0.3, 0.26, 0.16, 16), steel, 0, 0.1, 0);
-    addPart(group, new THREE.CylinderGeometry(0.16, 0.12, 0.4, 16), steel, 0, 0.38, 0);
-    const surface = addPart(group, new THREE.CircleGeometry(0.15, 16), matteMaterial(0x7a4a22), 0, 0.585, 0);
-    surface.rotation.x = -Math.PI / 2;
+    const coffee = createFilterCoffee();
+    coffee.scale.setScalar(1.35);
+    group.add(coffee);
   },
 };
 
